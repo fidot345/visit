@@ -1,5 +1,6 @@
 import { site } from '../data/copy.ts';
 import { projects } from '../data/projects.ts';
+import { renderHero } from '../hero/hero.ts';
 import { type HeaderKind, renderHeader } from './header.ts';
 import { escapeHtml } from './html.ts';
 
@@ -18,7 +19,7 @@ export const pages: readonly Page[] = [
     file: 'index.html',
     title: site.title,
     description: site.description,
-    heading: site.name,
+    heading: site.title,
   },
   ...projects.map((project): Page => ({
     kind: 'project',
@@ -39,14 +40,19 @@ const crispFilter =
   `<feComponentTransfer><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer>` +
   `</filter></svg>`;
 
+function renderMain(page: Page, heroCode: string): string {
+  if (page.kind === 'home') return `<main>${renderHero(page.heading, heroCode)}</main>`;
+  return `<main class="page"><h1 class="page__title crisp">${escapeHtml(page.heading)}</h1></main>`;
+}
+
 /** Puts the page content into the HTML shell, so it is readable without JavaScript. */
-export function renderPage(shell: string, page: Page, markSvg: string): string {
+export function renderPage(shell: string, page: Page, markSvg: string, heroCode: string): string {
   const head =
     `<title>${escapeHtml(page.title)}</title>\n` +
     `    <meta name="description" content="${escapeHtml(page.description)}" />`;
   const body =
     `${crispFilter}\n    ${renderHeader(page.kind, markSvg)}\n` +
-    `    <main class="page"><h1 class="page__title crisp">${escapeHtml(page.heading)}</h1></main>`;
+    `    ${renderMain(page, heroCode)}`;
 
   return shell.replace('<!--page-head-->', () => head).replace('<!--page-body-->', () => body);
 }

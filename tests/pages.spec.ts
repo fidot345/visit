@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+const homeHeading = 'DevByMaxon — Web & 3D Developer';
+
 const pages = [
-  { path: '/', heading: 'DevByMaxon', links: ['Work', 'Contact'] },
+  { path: '/', heading: homeHeading, links: ['Work', 'Contact'] },
   { path: '/work/vanta-cruiser', heading: 'Vanta Cruiser', links: ['Close'] },
   { path: '/work/tannrieder', heading: 'Tannrieder', links: ['Close'] },
 ];
@@ -30,7 +32,7 @@ for (const javaScriptEnabled of [true, false]) {
         await page.getByRole('link', { name }).click();
 
         await expect(page).toHaveURL('/');
-        await expect(page.getByRole('heading')).toHaveText(['DevByMaxon']);
+        await expect(page.getByRole('heading')).toHaveText([homeHeading]);
       });
     }
   });
@@ -56,8 +58,11 @@ test('header works from the keyboard and shows focus', async ({ page }) => {
 test('pixel font has no blurred edges', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
+  // The code uses another font, and it shows through the marquee.
+  await page.addStyleTag({ content: '.hero__code { visibility: hidden }' });
 
-  for (const text of [page.getByRole('heading'), page.getByRole('navigation')]) {
+  const texts = ['.header__nav', '.hero__marquee', '.hero__role', '.hero__scroll'];
+  for (const text of texts.map((selector) => page.locator(selector))) {
     const image = (await text.screenshot()).toString('base64');
     const pixels = await page.evaluate(async (data) => {
       const bitmap = await createImageBitmap(await (await fetch(data)).blob());

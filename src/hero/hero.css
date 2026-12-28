@@ -1,0 +1,85 @@
+/* Everything shares one cell: the code is in the centre, the rest lies over it. */
+.hero {
+  display: grid;
+  grid-template: 'all' minmax(100svh, auto) / minmax(0, 1fr);
+  margin-top: calc(-1 * var(--header-height));
+}
+
+.hero > * {
+  grid-area: all;
+  margin: 0;
+}
+
+.hero__code {
+  --inset: calc(var(--page-gutter) + var(--logo-size) + 18px);
+  --line: calc((100svh - 2 * var(--inset)) / var(--code-lines));
+  --size: min(
+    var(--code-size-max),
+    (100vw - 2 * var(--page-gutter)) / (var(--code-columns) * var(--code-advance)),
+    max(var(--code-size-min), var(--line) / var(--code-leading-min))
+  );
+
+  place-self: center;
+  margin-block: var(--inset);
+  color: var(--color-text-muted);
+  font: 400 var(--size) / 1 var(--font-code);
+  line-height: clamp(var(--code-leading-min) * 1em, var(--line), var(--code-leading-max) * 1em);
+}
+
+.hero__code code {
+  font: inherit;
+}
+
+.code__keyword {
+  color: var(--color-text);
+}
+
+.hero__marquee {
+  align-self: end;
+  margin-bottom: calc(var(--page-gutter) + 54px);
+  overflow-x: clip;
+  font-size: var(--text-marquee);
+  line-height: 1;
+  /* The first name starts at the page gutter, the dash before it (15 font pixels) stays outside. */
+  text-indent: calc(var(--page-gutter) - 15em / 9);
+  white-space: pre;
+}
+
+/* The dash is 3 font pixels wider than its cell: without this it sticks to the next word. */
+.hero__separator {
+  margin-inline-end: calc(3em / 9);
+}
+
+.hero__role,
+.hero__scroll {
+  align-self: end;
+  padding: var(--page-gutter);
+}
+
+.hero__role {
+  justify-self: end;
+}
+
+.hero__scroll {
+  justify-self: start;
+}
+
+@media (width >= 1024px) {
+  .hero__marquee {
+    display: flex;
+    justify-content: center;
+    margin-bottom: calc(var(--page-gutter) + 45px);
+    text-indent: 0;
+  }
+
+  .hero__role {
+    align-self: center;
+    max-width: calc(9ch + 2 * var(--page-gutter));
+    font-size: var(--text-36);
+    line-height: 1.25;
+  }
+
+  .hero__scroll {
+    justify-self: center;
+  }
+}

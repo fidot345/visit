@@ -27,6 +27,7 @@
   );
 
   --color-text: #ececec;
+  --color-text-muted: #b4b4b4;
 
   --font-text: Monocraft, monospace;
   --font-code: 'JetBrains Mono', monospace;
@@ -38,14 +39,33 @@
   --text-45: 45px;
   --text-63: 63px;
   --text-90: 90px;
+  /* Follows the screen width, but in steps of 9 px. On a phone the name runs off the right edge. */
+  --text-marquee: round(down, 24vw, 9px);
+
+  /* The code fills the free height between these limits. Every snippet fits into this grid. */
+  --code-size-min: 10px;
+  --code-size-max: 18px;
+  --code-leading-min: 1.4;
+  --code-leading-max: 1.75;
+  --code-lines: 30;
+  --code-columns: 48;
+  --code-advance: 0.6;
 
   --page-gutter: 18px;
   --logo-size: 45px;
+  --header-height: calc(2 * var(--page-gutter) + var(--logo-size));
   --focus-ring: 3px;
 }
 
 @media (width >= 768px) {
   :root {
     --page-gutter: 36px;
+  }
+}
+
+@media (width >= 1024px) {
+  :root {
+    /* The whole name fits, and both dashes around it are cut by the screen edges. */
+    --text-marquee: round(down, 11.25vw, 9px);
   }
 }

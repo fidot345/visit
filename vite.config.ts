@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 import { pages, renderPage } from './src/ui/page.ts';
 
 const markFile = new URL('./src/ui/mark.svg', import.meta.url);
+const heroCodeFile = new URL('./src/data/code/longest-break.ts', import.meta.url);
 
 function pagesFromData(): Plugin {
   return {
@@ -14,7 +15,12 @@ function pagesFromData(): Plugin {
       handler(shell, { path }) {
         const page = pages.find(({ file }) => `/${file}` === path);
         if (!page) throw new Error(`No page data for ${path}`);
-        return renderPage(shell, page, readFileSync(markFile, 'utf8').trim());
+        return renderPage(
+          shell,
+          page,
+          readFileSync(markFile, 'utf8').trim(),
+          readFileSync(heroCodeFile, 'utf8'),
+        );
       },
     },
   };
