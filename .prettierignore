@@ -1,0 +1,8 @@
+docs/
+AGENTS*.md
+package-lock.json
+dist/
+screenshots/
+test-results/
+playwright-report/
+public/fonts/

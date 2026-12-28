@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">
+  <!-- Colours apply only when the file is opened on its own, as the tab icon. -->
+  <style>
+    svg:root { color: #ececec; }
+    @media (prefers-color-scheme: light) { svg:root { color: #161616; } }
+  </style>
+  <path fill="currentColor" d="M0 28 6.75 4h5L16 19.111 20.25 4h5L32 28h-5l-4.25-15.111L18.5 28h-5L9.25 12.889 5 28Z" />
+</svg>
