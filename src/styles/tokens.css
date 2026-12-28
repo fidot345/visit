@@ -1,0 +1,51 @@
+@font-face {
+  font-family: Monocraft;
+  src: url('/fonts/monocraft.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Background: light centre, middle zone, corners */
+  --color-bg-light: #454545;
+  --color-bg-middle: #343434;
+  --color-bg-corner: #161616;
+  --bg-gradient: radial-gradient(
+    ellipse farthest-corner at 35% 25%,
+    var(--color-bg-light),
+    var(--color-bg-middle) 40%,
+    var(--color-bg-corner)
+  );
+
+  --color-text: #ececec;
+
+  --font-text: Monocraft, monospace;
+  --font-code: 'JetBrains Mono', monospace;
+
+  /* Monocraft is drawn on a 9 px grid: only multiples of 9, never below 18 px */
+  --text-18: 18px;
+  --text-27: 27px;
+  --text-36: 36px;
+  --text-45: 45px;
+  --text-63: 63px;
+  --text-90: 90px;
+
+  --page-gutter: 18px;
+  --logo-size: 45px;
+  --focus-ring: 3px;
+}
+
+@media (width >= 768px) {
+  :root {
+    --page-gutter: 36px;
+  }
+}

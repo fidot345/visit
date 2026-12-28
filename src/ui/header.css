@@ -1,0 +1,34 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--page-gutter);
+}
+
+.header__logo {
+  display: block;
+  color: inherit;
+}
+
+.header__logo svg {
+  display: block;
+  width: var(--logo-size);
+  height: var(--logo-size);
+}
+
+.header__nav {
+  display: flex;
+  gap: var(--page-gutter);
+}
+
+.header__link {
+  color: inherit;
+  line-height: var(--logo-size);
+  text-decoration: none;
+}
+
+.header__link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}

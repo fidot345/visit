@@ -1,0 +1,62 @@
+@import './tokens.css';
+@import '../ui/header.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-bg-middle);
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--color-text);
+  font: 400 var(--text-18) / 1.5 var(--font-text);
+  font-synthesis: none;
+  font-variant-ligatures: none;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg-gradient);
+}
+
+:focus-visible {
+  outline: var(--focus-ring) solid var(--color-text);
+  outline-offset: var(--focus-ring);
+}
+
+.crisp {
+  filter: url('#crisp');
+}
+
+.page {
+  padding: var(--page-gutter);
+}
+
+.page__title {
+  margin: 0;
+  font-size: var(--text-36);
+  font-weight: 400;
+  line-height: 1;
+}
+
+@media (width >= 768px) {
+  .page__title {
+    font-size: var(--text-63);
+  }
+}
+
+@media (width >= 1200px) {
+  .page__title {
+    font-size: var(--text-90);
+  }
+}
