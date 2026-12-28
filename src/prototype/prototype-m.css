@@ -1,0 +1,43 @@
+/* The first screen of the home page, pinned while the page scrolls under it. */
+.header {
+  position: fixed;
+  inset: 0 0 auto;
+}
+
+main {
+  position: fixed;
+  inset: var(--header-height) 0 auto;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The canvas draws the code instead. */
+.is-drawn .hero__code {
+  visibility: hidden;
+}
+
+.variant {
+  position: fixed;
+  right: var(--page-gutter);
+  bottom: var(--page-gutter);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* A phone has room for one more text only instead of the role. */
+@media (width < 768px) {
+  .hero__role {
+    visibility: hidden;
+  }
+
+  .variant {
+    right: auto;
+    left: var(--page-gutter);
+  }
+}

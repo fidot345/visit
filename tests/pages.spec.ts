@@ -109,6 +109,11 @@ for (const { width, texts } of [
   });
 }
 
+test('the prototype is not in the finished site', async ({ page }) => {
+  const response = await page.goto('/prototype-m');
+  expect(response?.status()).toBe(404);
+});
+
 test('unknown address is not served as the home page', async ({ page }) => {
   const response = await page.goto('/work/unknown');
   expect(response?.status()).toBe(404);

@@ -10,13 +10,18 @@ const heroCodeFiles = ['longest-break', 'run-tasks', 'spring-path'].map(
   (name) => new URL(`./src/data/code/${name}.ts`, import.meta.url),
 );
 
+/** Pages for development only: they are not in the build input. */
+const prototypes = pages
+  .filter(({ kind }) => kind === 'home')
+  .map((page) => ({ ...page, file: 'prototype-m.html', title: 'Prototype: code to M' }));
+
 function pagesFromData(): Plugin {
   return {
     name: 'pages-from-data',
     transformIndexHtml: {
       order: 'pre',
       handler(shell, { path }) {
-        const page = pages.find(({ file }) => `/${file}` === path);
+        const page = [...pages, ...prototypes].find(({ file }) => `/${file}` === path);
         if (!page) throw new Error(`No page data for ${path}`);
         return renderPage(
           shell,
