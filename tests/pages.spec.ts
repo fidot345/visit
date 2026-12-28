@@ -23,6 +23,7 @@ for (const javaScriptEnabled of [true, false]) {
         const logo = page.getByRole('banner').getByRole('link', { name: 'DevByMaxon' });
         await expect(logo).toHaveAttribute('href', '/');
         await expect(logo.locator('svg')).toBeVisible();
+        await expect(logo.getByText('DevByMaxon', { exact: true })).toBeVisible();
       });
     }
 
@@ -55,33 +56,58 @@ test('header works from the keyboard and shows focus', async ({ page }) => {
   await expect(page).toHaveURL('/');
 });
 
-test('pixel font has no blurred edges', async ({ page }) => {
-  await page.goto('/');
-  await page.evaluate(() => document.fonts.ready);
-  // The code uses another font, and it shows through the marquee.
-  await page.addStyleTag({ content: '.hero__code { visibility: hidden }' });
+const white = 0xec;
+const grey = 0xb4;
 
-  const texts = ['.header__nav', '.hero__marquee', '.hero__role', '.hero__scroll'];
-  for (const text of texts.map((selector) => page.locator(selector))) {
-    const image = (await text.screenshot()).toString('base64');
-    const pixels = await page.evaluate(async (data) => {
-      const bitmap = await createImageBitmap(await (await fetch(data)).blob());
-      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
-      if (!context) throw new Error('No 2D context');
-      context.drawImage(bitmap, 0, 0);
-      const { data: rgba } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-      const red = rgba.filter((_, index) => index % 4 === 0);
-      // Text is #ececec, the background is never lighter than #454545.
-      return {
-        text: red.filter((value) => value >= 0xea).length,
-        blurred: red.filter((value) => value > 0x48 && value < 0xea).length,
-      };
-    }, `data:image/png;base64,${image}`);
+for (const { width, texts } of [
+  {
+    width: 1366,
+    texts: {
+      '.header__name': white,
+      '.header__role': grey,
+      '.header__nav': white,
+      '.hero__scroll': white,
+    },
+  },
+  {
+    width: 390,
+    texts: {
+      '.header__name': white,
+      '.header__nav': white,
+      '.hero__role': grey,
+      '.hero__scroll': white,
+    },
+  },
+]) {
+  test(`pixel font has no blurred edges at ${width.toString()} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
 
-    expect(pixels.text).toBeGreaterThan(0);
-    expect(pixels.blurred).toBe(0);
-  }
-});
+    for (const [selector, color] of Object.entries(texts)) {
+      const image = (await page.locator(selector).screenshot()).toString('base64');
+      const pixels = await page.evaluate(
+        async ({ data, color }) => {
+          const bitmap = await createImageBitmap(await (await fetch(data)).blob());
+          const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+          if (!context) throw new Error('No 2D context');
+          context.drawImage(bitmap, 0, 0);
+          const { data: rgba } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+          const red = rgba.filter((_, index) => index % 4 === 0);
+          // The background is never lighter than #454545.
+          return {
+            text: red.filter((value) => Math.abs(value - color) <= 2).length,
+            blurred: red.filter((value) => value > 0x48 && Math.abs(value - color) > 2).length,
+          };
+        },
+        { data: `data:image/png;base64,${image}`, color },
+      );
+
+      expect(pixels.text, selector).toBeGreaterThan(0);
+      expect(pixels.blurred, selector).toBe(0);
+    }
+  });
+}
 
 test('unknown address is not served as the home page', async ({ page }) => {
   const response = await page.goto('/work/unknown');

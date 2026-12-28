@@ -6,7 +6,6 @@ export const site = {
 } as const;
 
 export const hero = {
-  marquee: { name: 'DevByMaxon', separator: '—' },
   role: 'Web & 3D Developer',
   scroll: 'Scroll',
 } as const;

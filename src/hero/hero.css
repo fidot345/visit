@@ -1,32 +1,36 @@
-/* Everything shares one cell: the code is in the centre, the rest lies over it. */
+/* The header, the code and the footer together take exactly one screen. */
 .hero {
   display: grid;
-  grid-template: 'all' minmax(100svh, auto) / minmax(0, 1fr);
-  margin-top: calc(-1 * var(--header-height));
-}
-
-.hero > * {
-  grid-area: all;
-  margin: 0;
+  grid-template-rows: 1fr auto;
+  min-height: calc(100svh - var(--header-height));
+  padding-inline: var(--page-gutter);
 }
 
 .hero__code {
-  --inset: calc(var(--page-gutter) + var(--logo-size) + 18px);
-  --line: calc((100svh - 2 * var(--inset)) / var(--code-lines));
-  --size: min(
-    var(--code-size-max),
-    (100vw - 2 * var(--page-gutter)) / (var(--code-columns) * var(--code-advance)),
-    max(var(--code-size-min), var(--line) / var(--code-leading-min))
-  );
-
-  place-self: center;
-  margin-block: var(--inset);
+  display: grid;
+  grid-auto-columns: max-content;
+  grid-auto-flow: column;
+  justify-content: space-between;
+  container-type: inline-size;
   color: var(--color-text-muted);
-  font: 400 var(--size) / 1 var(--font-code);
-  line-height: clamp(var(--code-leading-min) * 1em, var(--line), var(--code-leading-max) * 1em);
 }
 
-.hero__code code {
+/* As large as the width allows, but the lines never get closer than the smallest leading. */
+.hero__column {
+  --characters: calc(var(--code-parts) * (var(--code-columns) + var(--code-gap)) - var(--code-gap));
+  --line: calc((100svh - var(--header-height) - var(--hero-footer-height)) / var(--code-lines));
+
+  margin: 0;
+  font: 400
+    min(
+      100cqi / (var(--characters) * var(--code-advance)),
+      max(var(--code-size-min), var(--line) / var(--code-leading-min))
+    )
+    var(--font-code);
+  line-height: max(var(--code-leading-min) * 1em, var(--line));
+}
+
+.hero__column code {
   font: inherit;
 }
 
@@ -34,52 +38,51 @@
   color: var(--color-text);
 }
 
-.hero__marquee {
-  align-self: end;
-  margin-bottom: calc(var(--page-gutter) + 54px);
-  overflow-x: clip;
-  font-size: var(--text-marquee);
-  line-height: 1;
-  /* The first name starts at the page gutter, the dash before it (15 font pixels) stays outside. */
-  text-indent: calc(var(--page-gutter) - 15em / 9);
-  white-space: pre;
-}
-
-/* The dash is 3 font pixels wider than its cell: without this it sticks to the next word. */
-.hero__separator {
-  margin-inline-end: calc(3em / 9);
+.hero__footer {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  min-height: var(--hero-footer-height);
+  padding-bottom: var(--page-gutter);
 }
 
 .hero__role,
 .hero__scroll {
-  align-self: end;
-  padding: var(--page-gutter);
+  margin: 0;
 }
 
 .hero__role {
-  justify-self: end;
-}
-
-.hero__scroll {
   justify-self: start;
+  color: var(--color-text-muted);
 }
 
-@media (width >= 1024px) {
-  .hero__marquee {
-    display: flex;
-    justify-content: center;
-    margin-bottom: calc(var(--page-gutter) + 45px);
-    text-indent: 0;
+/* One snippet on a phone, two on a tablet, all three on a wide screen. */
+@media (width < 768px) {
+  .hero__column:nth-child(n + 2) {
+    display: none;
   }
+}
 
-  .hero__role {
-    align-self: center;
-    max-width: calc(9ch + 2 * var(--page-gutter));
-    font-size: var(--text-36);
-    line-height: 1.25;
+@media (width < 1120px) {
+  .hero__column:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+/* The hint is in the centre as soon as the role fits beside it. */
+@media (width >= 768px) {
+  .hero__footer {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
   }
 
   .hero__scroll {
-    justify-self: center;
+    grid-column: 2;
+  }
+}
+
+@media (width >= 1024px) {
+  .hero__role {
+    display: none;
   }
 }

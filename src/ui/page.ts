@@ -40,13 +40,18 @@ const crispFilter =
   `<feComponentTransfer><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer>` +
   `</filter></svg>`;
 
-function renderMain(page: Page, heroCode: string): string {
+function renderMain(page: Page, heroCode: readonly string[]): string {
   if (page.kind === 'home') return `<main>${renderHero(page.heading, heroCode)}</main>`;
   return `<main class="page"><h1 class="page__title crisp">${escapeHtml(page.heading)}</h1></main>`;
 }
 
 /** Puts the page content into the HTML shell, so it is readable without JavaScript. */
-export function renderPage(shell: string, page: Page, markSvg: string, heroCode: string): string {
+export function renderPage(
+  shell: string,
+  page: Page,
+  markSvg: string,
+  heroCode: readonly string[],
+): string {
   const head =
     `<title>${escapeHtml(page.title)}</title>\n` +
     `    <meta name="description" content="${escapeHtml(page.description)}" />`;

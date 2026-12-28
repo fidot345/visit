@@ -4,7 +4,7 @@
   "overrides": [
     {
       "files": "src/data/code/*.ts",
-      "options": { "printWidth": 48 }
+      "options": { "printWidth": 40 }
     }
   ]
 }
