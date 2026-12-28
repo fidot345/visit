@@ -5,6 +5,11 @@ export const site = {
     "I'm Max. I build websites and 3D for the browser. See two projects: Vanta Cruiser and Tannrieder.",
 } as const;
 
+export const hero = {
+  role: 'Web & 3D Developer',
+  scroll: 'Scroll',
+} as const;
+
 export const header = {
   homeLabel: 'DevByMaxon, home page',
   navLabel: 'Main',

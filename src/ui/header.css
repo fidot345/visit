@@ -1,29 +1,40 @@
 .header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: var(--page-gutter);
+  line-height: var(--header-row);
 }
 
-.header__logo {
-  display: block;
+.header__home {
+  display: flex;
+  gap: var(--logo-gap);
+  align-items: center;
+  margin-inline-end: auto;
   color: inherit;
+  text-decoration: none;
 }
 
-.header__logo svg {
+.header__home svg {
   display: block;
   width: var(--logo-size);
   height: var(--logo-size);
 }
 
+/* Shown only where the header has room for it. Elsewhere the first screen shows it at the bottom. */
+.header__role {
+  display: none;
+  margin: 0;
+  margin-inline-end: calc(2 * var(--nav-gap));
+  color: var(--color-text-muted);
+}
+
 .header__nav {
   display: flex;
-  gap: var(--page-gutter);
+  gap: var(--nav-gap);
 }
 
 .header__link {
   color: inherit;
-  line-height: var(--logo-size);
   text-decoration: none;
 }
 
@@ -31,4 +42,17 @@
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
+}
+
+/* Narrower than any phone we support: the logo alone keeps the header in one line. */
+@media (width < 360px) {
+  .header__name {
+    display: none;
+  }
+}
+
+@media (width >= 1024px) {
+  .header__role {
+    display: block;
+  }
 }

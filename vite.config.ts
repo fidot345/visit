@@ -5,6 +5,10 @@ import { defineConfig } from 'vitest/config';
 import { pages, renderPage } from './src/ui/page.ts';
 
 const markFile = new URL('./src/ui/mark.svg', import.meta.url);
+/** One file per column, from left to right. */
+const heroCodeFiles = ['longest-break', 'run-tasks', 'spring-path'].map(
+  (name) => new URL(`./src/data/code/${name}.ts`, import.meta.url),
+);
 
 function pagesFromData(): Plugin {
   return {
@@ -14,7 +18,12 @@ function pagesFromData(): Plugin {
       handler(shell, { path }) {
         const page = pages.find(({ file }) => `/${file}` === path);
         if (!page) throw new Error(`No page data for ${path}`);
-        return renderPage(shell, page, readFileSync(markFile, 'utf8').trim());
+        return renderPage(
+          shell,
+          page,
+          readFileSync(markFile, 'utf8').trim(),
+          heroCodeFiles.map((file) => readFileSync(file, 'utf8')),
+        );
       },
     },
   };
