@@ -25,13 +25,13 @@
   src/
     core/         loop, quality, scroll, router
     background/   renderer, shaders (gradient, particles, ink-trail)
-    hero/         typing, glyphs, mark, timeline, marquee
+    hero/         hero, highlight, typing, glyphs, mark, timeline, marquee
     work/         cards, tilt, view-cursor
     project/      gallery, info
     contact/      contact
     ui/           header, magnetic, reveal
     config/       motion.ts, background.ts, quality.ts
-    data/         copy.ts, projects.ts, code.ts
+    data/         copy.ts, projects.ts, code/ (по файлу на кусок кода)
     styles/       tokens.css
   public/
     fonts/  work/vanta-cruiser/  work/tannrieder/
