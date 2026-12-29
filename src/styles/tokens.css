@@ -31,6 +31,10 @@
   /* Dots of the live background. They are drawn half-transparent. */
   --color-dot: #d0d0d0;
 
+  /* Ink behind the mouse and the light along its edge */
+  --color-ink: #000000;
+  --color-ink-rim: #ececec;
+
   --color-text: #ececec;
   --color-text-muted: #b4b4b4;
   /* Shown in place of a project photo until it is loaded */

@@ -1,5 +1,6 @@
 import type { Moment } from '../core/loop.ts';
 import { createGradient } from './gradient.ts';
+import { createInkTrail } from './ink-trail.ts';
 import { createParticles } from './particles.ts';
 
 export interface Point {
@@ -15,6 +16,8 @@ export interface Look {
   readonly light: Color;
   readonly corner: Color;
   readonly dot: Color;
+  readonly ink: Color;
+  readonly inkRim: Color;
   /** Centre of the light in shares of the screen. */
   readonly centre: Point;
 }
@@ -27,8 +30,12 @@ export interface Scene extends Moment {
   readonly ratio: number;
   /** The mouse, if it is over the page. */
   readonly pointer: Point | null;
+  /** The device has a mouse. A phone has none and gets no trail. */
+  readonly hasMouse: boolean;
   /** Share of the dots to draw. */
   readonly dotShare: number;
+  /** The ink behind the mouse flows like in water. */
+  readonly hasWater: boolean;
   /** Motion is turned off: the picture is the same in every frame. */
   readonly isStill: boolean;
 }
@@ -41,8 +48,12 @@ export interface Layer {
 /** Draws all the layers of the background on one canvas. */
 export function createRenderer(gl: WebGL2RenderingContext, look: Look): Layer {
   const { canvas } = gl;
-  // From back to front. The trail of the mouse belongs between them.
-  const layers: readonly Layer[] = [createGradient(gl, look), createParticles(gl, look)];
+  // From back to front.
+  const layers: readonly Layer[] = [
+    createGradient(gl, look),
+    createInkTrail(gl, look),
+    createParticles(gl, look),
+  ];
 
   return {
     draw(scene) {

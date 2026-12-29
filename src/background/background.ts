@@ -17,6 +17,8 @@ function readLook(element: HTMLElement): Look {
     light: color('--color-bg-light'),
     corner: color('--color-bg-corner'),
     dot: color('--color-dot'),
+    ink: color('--color-ink'),
+    inkRim: color('--color-ink-rim'),
     centre: { x: share('--bg-light-x'), y: share('--bg-light-y') },
   };
 }
@@ -38,6 +40,7 @@ export function startBackground(): () => void {
 
   const look = readLook(canvas);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)');
   const pickLevel = watchQuality();
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -48,20 +51,23 @@ export function startBackground(): () => void {
   let time = 0;
   // Kept here because in Chrome the change event is lost if `matches` is read in every frame.
   let isStill = calm.matches;
+  let hasMouse = mouse.matches;
   let stopFrames: (() => void) | null = null;
   canvas.hidden = false;
 
   const draw = (moment: Moment) => {
     time = moment.time;
     const level = pickLevel(moment.delta);
-    const { resolution, dots } = qualityLevels[level];
+    const { resolution, dots, hasWater } = qualityLevels[level];
     canvas.dataset.quality = level;
     renderer.draw({
       ...moment,
       ...size,
       ratio: Math.min(maxPixelRatio, window.devicePixelRatio) * resolution,
       pointer,
+      hasMouse,
       dotShare: dots,
+      hasWater,
       isStill,
     });
   };
@@ -96,6 +102,7 @@ export function startBackground(): () => void {
     },
     { signal },
   );
+  mouse.addEventListener('change', ({ matches }) => (hasMouse = matches), { signal });
   window.addEventListener(
     'pointermove',
     ({ pointerType, clientX, clientY }) => {
