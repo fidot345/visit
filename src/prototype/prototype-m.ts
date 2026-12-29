@@ -9,8 +9,18 @@ import {
   planFlights,
 } from '../hero/glyphs.ts';
 import { fitMark, parseMark, type Point } from '../hero/mark.ts';
+import { follow, placeAt, planStarts, shareOf, standAt } from '../hero/timeline.ts';
 import markSvg from '../ui/mark.svg?raw';
-import { type Atlas, type CodeStyle, createAtlas, measureInk } from './atlas.ts';
+import {
+  type Atlas,
+  type CodeStyle,
+  createAtlas,
+  landingOf,
+  type Look,
+  lookOf,
+  measureInk,
+  type Sprite,
+} from './atlas.ts';
 
 /** Development page: does the code of the first screen read as an M when it gathers? */
 
@@ -42,8 +52,17 @@ interface Scene {
   readonly style: CodeStyle;
 }
 
+/** A symbol with everything a frame needs, found once and not in every frame. */
+interface Actor extends Flight {
+  readonly start: number;
+  /** Which way its path bends. */
+  readonly side: number;
+  readonly look: Look;
+  readonly landed: Sprite;
+}
+
 interface Cast {
-  readonly flights: readonly Flight[];
+  readonly actors: readonly Actor[];
   readonly atlas: Atlas;
 }
 
@@ -118,43 +137,50 @@ function measureScene(): Scene {
 
 function castFor({ symbols, mark, ink, style }: Scene, variant: MarkVariant): Cast {
   const flights = planFlights(symbols, mark, ink, variant);
-  return { flights, atlas: createAtlas(flights, ink, style, variant) };
+  const starts = planStarts(flights);
+  const atlas = createAtlas(flights, ink, style, variant);
+  const actors = flights.map((flight, index) => ({
+    ...flight,
+    ...landingOf(atlas, flight),
+    start: starts[index] ?? 0,
+    side: index % 2 === 0 ? 1 : -1,
+    look: lookOf(atlas, flight),
+  }));
+  return { actors, atlas };
 }
 
-const mix = (from: number, to: number, share: number) => from + (to - from) * share;
-const goldenRatio = 0.618034;
-
 /** Draws the whole picture for one moment of the scroll. The same progress gives the same picture. */
-function draw({ flights, atlas }: Cast, progress: number): void {
+function draw({ actors, atlas }: Cast, progress: number): void {
+  context.resetTransform();
   context.clearRect(0, 0, canvas.width, canvas.height);
 
-  for (const [index, { char, isKeyword, code, mark }] of flights.entries()) {
-    const look = atlas.looks.get(char);
-    if (!look) continue;
-
-    const start = ((index * goldenRatio) % 1) * assembly.spread;
-    const time = Math.min(1, Math.max(0, (progress - start) / (1 - assembly.spread)));
-    const share = time * time * time * (time * (6 * time - 15) + 10);
-    const alpha = mix(code.alpha, mark.alpha, share);
+  for (const actor of actors) {
+    const share = shareOf(actor.start, progress);
+    const { x, y, width, height, lean, alpha } = placeAt(actor, share, actor.side);
     if (alpha <= 0) continue;
 
-    const isInCode = share < 0.5;
-    const sprites = isInCode ? (isKeyword ? look.keyword : look.text) : look.leans;
-    const lean = ((share * 2 - 1) * mark.lean) / atlas.maxLean;
-    const sprite =
-      sprites[Math.round((isInCode ? share * 2 : (1 + lean) / 2) * (sprites.length - 1))];
+    const { steps } = actor.look;
+    const hasLanded = share === 1;
+    const sprite = hasLanded ? actor.landed : steps[Math.round(share * (steps.length - 1))];
     if (!sprite) continue;
 
-    const side = (index % 2 === 0 ? 1 : -1) * assembly.bend * 4 * share * (1 - share);
-    const x = mix(code.x, mark.x, share) - (mark.y - code.y) * side;
-    const y = mix(code.y, mark.y, share) + (mark.x - code.x) * side;
-    const scaleX = mix(code.width, mark.width, share) / sprite.inkWidth;
-    const scaleY = mix(code.height, mark.height, share) / sprite.inkHeight;
-    const left = x - sprite.x * scaleX;
+    const scaleX = width / sprite.inkWidth;
+    const scaleY = height / sprite.inkHeight;
+    // The picture of a landed symbol leans already.
+    const slant = hasLanded ? 0 : lean * scaleY;
+    const left = x - sprite.x * scaleX - sprite.y * slant;
     const top = y - sprite.y * scaleY;
     // Symbols that stand still sit on whole pixels, so they are sharp.
-    const isStill = share === 0 || share === 1;
+    const isStill = hasLanded || share === 0;
 
+    context.setTransform(
+      scaleX,
+      0,
+      slant,
+      scaleY,
+      isStill ? Math.round(left) : left,
+      isStill ? Math.round(top) : top,
+    );
     context.globalAlpha = alpha;
     context.drawImage(
       atlas.image,
@@ -162,10 +188,10 @@ function draw({ flights, atlas }: Cast, progress: number): void {
       sprite.top,
       sprite.width,
       sprite.height,
-      isStill ? Math.round(left) : left,
-      isStill ? Math.round(top) : top,
-      sprite.width * scaleX,
-      sprite.height * scaleY,
+      0,
+      0,
+      sprite.width,
+      sprite.height,
     );
   }
 }
@@ -178,19 +204,34 @@ const casts = new Map<string, Cast>();
 let frame = 0;
 let drawn: readonly [Cast, number] | null = null;
 
-function render(): void {
+function scrolled(): number {
+  const distance = assembly.flightScreens * root.clientHeight;
+  return Math.min(1, Math.max(0, window.scrollY / distance));
+}
+
+let trail = standAt(scrolled());
+/** Time of the last frame, or null while everything stands still. */
+let lastTime: number | null = null;
+
+/** Draws one frame and asks for the next one only while the symbols still move. */
+function render(now: number): void {
   frame = 0;
+  const target = scrolled();
+  trail = follow(trail, target, lastTime === null ? 0 : (now - lastTime) / 1000);
+  const isMoving = trail.lead !== target || trail.value !== target;
+  lastTime = isMoving ? now : null;
+  if (isMoving) requestRender();
+
   const cast = casts.get(current) ?? castFor(measureScene(), markVariants[current]);
   casts.set(current, cast);
-  const distance = assembly.flightScreens * root.clientHeight;
-  const progress = Math.min(1, Math.max(0, window.scrollY / distance));
+  const progress = trail.value;
   if (drawn?.[0] === cast && drawn[1] === progress) return;
 
   if (drawn?.[0] !== cast) {
-    const count = cast.flights.filter(({ mark }) => mark.alpha > 0).length;
+    const count = cast.actors.filter(({ mark }) => mark.alpha > 0).length;
     label.textContent = `${(names.indexOf(current) + 1).toString()} ${current}, ${count.toString()} symbols`;
   }
-  footer.style.opacity = Math.max(0, 1 - progress * 5).toString();
+  footer.style.opacity = Math.max(0, 1 - progress / assembly.hintFade).toString();
   draw(cast, progress);
   drawn = [cast, progress];
 }
