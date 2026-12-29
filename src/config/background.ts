@@ -36,3 +36,56 @@ export const cloud = {
     back: 0.45,
   },
 } as const;
+
+/**
+ * Black ink that follows the mouse between the gradient and the dots.
+ * Larger: change `radius`. Longer: `fade`. Brighter edge: `rim`. Livelier: `push` and `fastest`.
+ */
+export const trail = {
+  /** Pixels from the middle of a fresh stroke to where it is noticeably weaker. */
+  radius: 50,
+  /** A stroke is a row of blots: by how much of the radius they differ, and how long they are. */
+  uneven: 0.45,
+  unevenLength: 48,
+  /** Seconds in which ink disappears without a rest. The eye sees it for about half of them. */
+  fade: 3,
+  /** How it does so: near 0 evenly, larger is faster at first and softer at the end. */
+  fadeBend: 2.6,
+  /** How much ink a stroke leaves: 1 is a grey line, from 3 it is black at once. */
+  flow: 3,
+  /** How black the ink is at its thickest, from 0 to 1. */
+  darkness: 0.86,
+  /** Ink thinner than `from` is not seen, thicker than `to` is as black as it gets. */
+  visible: { from: 0.04, to: 0.62 },
+  /**
+   * Light along the edge of the ink. It comes from the upper left: `shade` is how much of it gets to
+   * the other side. Ink from `from` to `to` counts as the edge, the light is strongest at `peak`.
+   */
+  rim: { brightness: 0.13, shade: 0.35, from: 0.01, peak: 0.09, to: 0.4 },
+  /** Seconds by which the ink trails the cursor. It comes to rest in 8 to 12 times as long. */
+  smoothing: 0.07,
+  /** Closer to the cursor than this many pixels the ink has caught up with it. */
+  settled: 0.5,
+  /** How fast ink spreads in still water, in square pixels per second. */
+  spread: 600,
+  /** Slow currents that draw the edge of the ink into tongues: their size in pixels and speed. */
+  currents: { size: 48, speed: 42 },
+  /** The water under the ink. The low level of quality has none, so its ink stays where it is. */
+  water: {
+    /** Share of the speed of the cursor that the water takes over, and the limit in pixels a second. */
+    push: 0.22,
+    fastest: 260,
+    /** How strongly it is pushed aside, as a share of the push ahead, and how often. */
+    sway: 1.3,
+    swayLength: 55,
+    /** How wide the cursor stirs the water, in pixels. */
+    radius: 60,
+    /** Seconds in which the water loses most of its speed. */
+    slowdown: 0.8,
+    /** Rounds in which the water finds its way around itself. More is more exact and slower. */
+    rounds: 8,
+  },
+  /** Pixels of the page in one cell of the picture of the ink and in one cell of the water. */
+  inkCell: 4,
+  waterCell: 10,
+} as const;
