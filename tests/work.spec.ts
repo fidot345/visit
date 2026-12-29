@@ -2,13 +2,14 @@ import { expect, type Page, test } from '@playwright/test';
 
 const projects = [
   { name: 'Vanta Cruiser', path: '/work/vanta-cruiser' },
-  { name: 'Tannrieder', path: '/work/tannrieder' },
+  { name: 'Schreinerei Tannrieder', path: '/work/tannrieder' },
 ];
 
 const screens = [
   { width: 1920, height: 1080, inRow: true },
   { width: 1440, height: 900, inRow: true },
   { width: 1366, height: 768, inRow: true },
+  { width: 1365, height: 768, inRow: true },
   { width: 1024, height: 768, inRow: true },
   { width: 768, height: 1024, inRow: false },
   { width: 390, height: 844, inRow: false },
@@ -51,25 +52,33 @@ for (const { width, height, inRow } of screens) {
     if (!first || !second) throw new Error('Two widgets are expected');
     expect(others).toEqual([]);
 
-    // Both are the same: a 4:3 cover and the name under it.
+    // Both are the same: a 2:1 cover and the name under it in one line.
     for (const { card, cover, name } of [first, second]) {
-      expect(cover.width / cover.height).toBeCloseTo(4 / 3, 2);
+      expect(cover.width / cover.height).toBeCloseTo(2, 2);
       expect(cover.width).toBeCloseTo(card.width, 1);
       expect(cover.width).toBeCloseTo(first.cover.width, 1);
       expect(cover.top).toBe(card.top);
       expect(name.top).toBeGreaterThan(cover.bottom);
       expect(name.left).toBe(cover.left);
+      expect(name.height).toBeLessThanOrEqual(27);
       expect(card.top).toBeGreaterThanOrEqual(height);
     }
 
-    // From gutter to gutter.
-    expect(first.card.left).toBe(gutter);
-    expect(second.card.right).toBe(width - gutter);
     if (inRow) {
+      // About 70% of the screen for both together, in the centre and on whole pixels.
+      const share = (second.card.right - first.card.left) / width;
+      expect(Math.abs(share - 0.7)).toBeLessThan(0.005);
+      expect(Math.abs(first.card.left - (width - second.card.right))).toBeLessThanOrEqual(2);
+      expect(first.card.left % 1).toBe(0);
+      expect(second.card.left % 1).toBe(0);
       expect(second.card.top).toBe(first.card.top);
       expect(second.card.left - first.card.right).toBeCloseTo(gutter, 1);
     } else {
-      expect(second.card.left).toBe(gutter);
+      // From gutter to gutter.
+      for (const { card } of [first, second]) {
+        expect(card.left).toBe(gutter);
+        expect(card.right).toBe(width - gutter);
+      }
       // The name is closer to its own cover than to the next widget.
       const beforeName = first.name.top - first.cover.bottom;
       expect(second.card.top - first.card.bottom).toBeGreaterThan(beforeName);
@@ -89,19 +98,36 @@ for (const { width, height, inRow } of screens) {
     await page.getByRole('link', { name: 'Work' }).click();
     await expect(page).toHaveURL('/#work');
     await expect(cardOf(page, 'Vanta Cruiser')).toBeInViewport({ ratio: 1 });
-    if (inRow) await expect(cardOf(page, 'Tannrieder')).toBeInViewport({ ratio: 1 });
+    if (inRow) await expect(cardOf(page, 'Schreinerei Tannrieder')).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.hero')).not.toBeInViewport();
   });
 }
 
-test('a widget is a cover and a name, nothing else', async ({ page }) => {
+test('a widget is a photo and a name, nothing else', async ({ page }) => {
   await page.goto('/');
 
   const cards = page.locator('.card');
   await expect(cards).toHaveText(projects.map(({ name }) => name));
   for (const card of await cards.all()) {
     await expect(card.locator('> *')).toHaveCount(2);
-    await expect(card.locator('.card__cover')).toBeEmpty();
+    await expect(card.locator('.card__cover > *')).toHaveCount(1);
+    await expect(card.getByRole('img')).toHaveCount(1);
+  }
+});
+
+test('photos are loaded, uncut and described', async ({ page }) => {
+  await page.goto('/');
+
+  for (const { name, path } of projects) {
+    const photo = cardOf(page, name).getByRole('img');
+    await expect(photo).toHaveAttribute('src', `${path}/cover.webp`);
+    await expect(photo).toHaveAttribute('alt', /\S{3}/);
+    // Zero until the picture is loaded. A picture of the same shape as the cover is not cut.
+    await expect
+      .poll(() =>
+        photo.evaluate((image: HTMLImageElement) => image.naturalWidth / image.naturalHeight || 0),
+      )
+      .toBe(2);
   }
 });
 
@@ -151,15 +177,15 @@ for (const { name, path } of projects) {
 test('Back returns to the same place on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  await cardOf(page, 'Tannrieder').scrollIntoViewIfNeeded();
+  await cardOf(page, 'Schreinerei Tannrieder').scrollIntoViewIfNeeded();
   const before = await scrollOf(page);
   expect(before).toBeGreaterThan(0);
 
-  await cardOf(page, 'Tannrieder').click();
+  await cardOf(page, 'Schreinerei Tannrieder').click();
   await expect(page).toHaveURL('/work/tannrieder');
   await page.goBack();
   await expect.poll(() => scrollOf(page)).toBe(before);
-  await expect(cardOf(page, 'Tannrieder')).toBeInViewport({ ratio: 1 });
+  await expect(cardOf(page, 'Schreinerei Tannrieder')).toBeInViewport({ ratio: 1 });
 });
 
 test('widgets work from the keyboard', async ({ page }) => {

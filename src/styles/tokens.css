@@ -28,7 +28,7 @@
 
   --color-text: #ececec;
   --color-text-muted: #b4b4b4;
-  /* Shown in place of a project photo until it is there */
+  /* Shown in place of a project photo until it is loaded */
   --color-cover: #6b6b6b;
 
   --font-text: Monocraft, monospace;
@@ -61,7 +61,8 @@
   --hero-footer-height: calc(45px + var(--page-gutter));
   --focus-ring: 3px;
 
-  /* Project widgets on the home page */
+  /* Project widgets on the home page. The width is for both together where they are side by side. */
+  --work-width: 70%;
   --card-radius: 27px;
   --card-name-gap: 18px;
   --card-row-gap: 45px;

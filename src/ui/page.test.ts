@@ -30,7 +30,7 @@ describe('pages', () => {
     expect(html.match(/<pre /g) ?? []).toHaveLength(isHome ? code.length : 0);
     expect(html.includes(`>${escapeHtml(hero.role)}</p>`)).toBe(isHome);
 
-    const cards = [...html.matchAll(/<a class="card" href="([^"]+)">.*?<h2[^>]*>([^<]+)</g)];
+    const cards = [...html.matchAll(/<a class="card" href="([^"]+)"[^>]*>.*?<h2[^>]*>([^<]+)</g)];
     expect(cards.map(([, href, name]) => ({ href, name }))).toEqual(
       isHome ? projects.map(({ slug, name }) => ({ href: `/work/${slug}`, name })) : [],
     );

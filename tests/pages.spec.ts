@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-const homeHeadings = ['DevByMaxon — Web & 3D Developer', 'Vanta Cruiser', 'Tannrieder'];
+const homeHeadings = ['DevByMaxon — Web & 3D Developer', 'Vanta Cruiser', 'Schreinerei Tannrieder'];
 
 const pages = [
   { path: '/', headings: homeHeadings, links: ['Work', 'Contact'] },
   { path: '/work/vanta-cruiser', headings: ['Vanta Cruiser'], links: ['Close'] },
-  { path: '/work/tannrieder', headings: ['Tannrieder'], links: ['Close'] },
+  { path: '/work/tannrieder', headings: ['Schreinerei Tannrieder'], links: ['Close'] },
 ];
 
 for (const javaScriptEnabled of [true, false]) {
@@ -43,6 +43,16 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
+for (const { path } of pages) {
+  test(`${path} has no sideways scroll at 360 px`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+}
+
 test('header works from the keyboard and shows focus', async ({ page }) => {
   await page.goto('/work/tannrieder');
 
@@ -72,6 +82,7 @@ for (const { width, texts } of [
       '.header__nav': white,
       '.hero__scroll': white,
       '.card:first-child .card__name': white,
+      '.card:last-child .card__name': white,
     },
   },
   {
@@ -82,6 +93,7 @@ for (const { width, texts } of [
       '.hero__role': grey,
       '.hero__scroll': white,
       '.card:first-child .card__name': white,
+      '.card:last-child .card__name': white,
     },
   },
 ]) {
