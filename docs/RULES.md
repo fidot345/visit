@@ -33,6 +33,7 @@
     config/       motion.ts, background.ts, quality.ts
     data/         copy.ts, projects.ts, code/ (по файлу на кусок кода)
     styles/       tokens.css
+    prototype/    пробные страницы, только для разработки, в сборку не попадают
   public/
     fonts/  work/vanta-cruiser/  work/tannrieder/
   docs/
