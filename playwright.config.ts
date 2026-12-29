@@ -8,6 +8,8 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     baseURL: `http://localhost:${port.toString()}`,
+    // Without it the live background is drawn by the processor, and the tests wait for each other.
+    launchOptions: { args: ['--enable-gpu'] },
   },
   webServer: {
     command: `npm run build && npm run preview -- --port ${port.toString()} --strictPort`,

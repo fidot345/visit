@@ -23,8 +23,9 @@
 - Структура:
   ```
   src/
+    main.ts       запуск на каждой странице
     core/         loop, quality, scroll, router
-    background/   renderer, shaders (gradient, particles, ink-trail)
+    background/   background, renderer, gradient, particles, cloud, gl, shaders/ (потом ink-trail)
     hero/         hero, highlight, typing, glyphs, mark, timeline
     work/         cards, tilt, view-cursor
     project/      gallery, info

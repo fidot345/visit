@@ -19,12 +19,17 @@
   --color-bg-light: #454545;
   --color-bg-middle: #343434;
   --color-bg-corner: #161616;
+  --bg-light-x: 35%;
+  --bg-light-y: 25%;
   --bg-gradient: radial-gradient(
-    ellipse farthest-corner at 35% 25%,
+    ellipse farthest-corner at var(--bg-light-x) var(--bg-light-y),
     var(--color-bg-light),
     var(--color-bg-middle) 40%,
     var(--color-bg-corner)
   );
+
+  /* Dots of the live background. They are drawn half-transparent. */
+  --color-dot: #d0d0d0;
 
   --color-text: #ececec;
   --color-text-muted: #b4b4b4;

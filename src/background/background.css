@@ -1,0 +1,19 @@
+/* The gradient is always there: it is the whole background without WebGL or JavaScript. */
+body::before,
+.background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  /* Stays the same when a phone hides its address bar. */
+  height: 100lvh;
+}
+
+body::before {
+  content: '';
+  background: var(--bg-gradient);
+}
+
+.background {
+  pointer-events: none;
+}
