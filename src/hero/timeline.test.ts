@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { assembly } from '../config/motion.ts';
 import type { Flight, Place } from './glyphs.ts';
-import { follow, placeAt, planStarts, shareOf, standAt, type Trail } from './timeline.ts';
+import {
+  follow,
+  placeAt,
+  planStarts,
+  progressAt,
+  shareOf,
+  standAt,
+  type Trail,
+} from './timeline.ts';
 
 const steps = (count: number) => Array.from({ length: count + 1 }, (_, index) => index / count);
 
@@ -89,6 +97,33 @@ describe('the flight of a symbol', () => {
   });
 });
 
+describe.each([667, 768, 1080, 1440])('the scroll on a screen %i px high', (height) => {
+  const length = assembly.flightScreens * height;
+  const inCode = flights.map(({ code }) => code);
+  const inMark = flights.map(({ mark }) => mark);
+  /** Places of the symbols when the picture has caught up with the scroll. */
+  const restAt = (from: number, scroll: number) => {
+    const target = progressAt(scroll, height);
+    return placesAt(run(standAt(from), () => target, 3, 60).at(-1)?.value ?? NaN);
+  };
+
+  it('leaves every symbol exactly in the code at its beginning', () => {
+    expect(restAt(1, 0)).toEqual(inCode);
+    expect(restAt(1, -50)).toEqual(inCode);
+  });
+
+  it('brings every symbol exactly to the M at its end and keeps it there', () => {
+    expect(restAt(0, length)).toEqual(inMark);
+    expect(restAt(0, length + assembly.holdScreens * height)).toEqual(inMark);
+  });
+
+  it('is used from the first pixel to the last', () => {
+    expect(progressAt(1, height)).toBeGreaterThan(0);
+    expect(progressAt(length / 2, height)).toBeCloseTo(0.5, 10);
+    expect(progressAt(length - 1, height)).toBeLessThan(1);
+  });
+});
+
 describe('the trail behind the scroll', () => {
   it('never leaves the range, however the scroll jumps', () => {
     const jumps = [1, 0, 1, 0.98, 0.02, 0, 0.5, 1, 0.999, 0];
@@ -123,7 +158,7 @@ describe('the trail behind the scroll', () => {
   });
 
   it('comes to rest exactly where the scroll is', () => {
-    const notch = 100 / (assembly.flightScreens * 1080);
+    const notch = progressAt(100, 1080);
 
     // One notch of the wheel fades out for about a second, the longest scroll within 1.5 seconds.
     expect(restTime(0.5, 0.5 + notch)).toBeGreaterThan(0.8);

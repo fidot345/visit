@@ -11,6 +11,10 @@ export const standAt = (progress: number): Trail => ({ lead: progress, value: pr
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
+/** Part of the flight for a scroll position: 0 is the code, 1 is the finished M. */
+export const progressAt = (scroll: number, screenHeight: number): number =>
+  clamp(scroll / (assembly.flightScreens * screenHeight));
+
 /**
  * Moves the trail on by the time that has passed. It starts softly, slows down softly and never runs
  * past the scroll it follows. This is the exact solution and not a step per frame, so the movement

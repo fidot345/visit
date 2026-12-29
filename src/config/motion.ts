@@ -4,7 +4,7 @@
  */
 export const assembly = {
   /** Scroll distances in screen heights: the flight itself, then the finished M standing still. */
-  flightScreens: 1.8,
+  flightScreens: 2.2,
   holdScreens: 0.6,
   /** Seconds by which the picture trails the scroll. It comes to rest in 8 to 12 times as long. */
   smoothing: 0.125,

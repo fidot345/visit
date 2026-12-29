@@ -9,7 +9,7 @@ import {
   planFlights,
 } from '../hero/glyphs.ts';
 import { fitMark, parseMark, type Point } from '../hero/mark.ts';
-import { follow, placeAt, planStarts, shareOf, standAt } from '../hero/timeline.ts';
+import { follow, placeAt, planStarts, progressAt, shareOf, standAt } from '../hero/timeline.ts';
 import markSvg from '../ui/mark.svg?raw';
 import {
   type Atlas,
@@ -204,10 +204,7 @@ const casts = new Map<string, Cast>();
 let frame = 0;
 let drawn: readonly [Cast, number] | null = null;
 
-function scrolled(): number {
-  const distance = assembly.flightScreens * root.clientHeight;
-  return Math.min(1, Math.max(0, window.scrollY / distance));
-}
+const scrolled = () => progressAt(window.scrollY, root.clientHeight);
 
 let trail = standAt(scrolled());
 /** Time of the last frame, or null while everything stands still. */
