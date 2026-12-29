@@ -1,6 +1,7 @@
 @import './tokens.css';
 @import '../ui/header.css';
 @import '../hero/hero.css';
+@import '../work/cards.css';
 
 *,
 *::before,
