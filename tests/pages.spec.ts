@@ -101,6 +101,8 @@ for (const { width, texts } of [
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
+    // The dots of the live background are as bright as a blurred edge, so only the gradient is left.
+    await page.addStyleTag({ content: '.background { visibility: hidden; }' });
 
     for (const [selector, color] of Object.entries(texts)) {
       const image = (await page.locator(selector).screenshot()).toString('base64');
