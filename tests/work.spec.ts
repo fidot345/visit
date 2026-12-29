@@ -7,6 +7,7 @@ const projects = [
 
 const screens = [
   { width: 1920, height: 1080, inRow: true },
+  { width: 1920, height: 950, inRow: true },
   { width: 1440, height: 900, inRow: true },
   { width: 1366, height: 768, inRow: true },
   { width: 1365, height: 768, inRow: true },
@@ -65,9 +66,9 @@ for (const { width, height, inRow } of screens) {
     }
 
     if (inRow) {
-      // About 70% of the screen for both together, in the centre and on whole pixels.
+      // About 93% of the screen for both together, in the centre and on whole pixels.
       const share = (second.card.right - first.card.left) / width;
-      expect(Math.abs(share - 0.7)).toBeLessThan(0.005);
+      expect(Math.abs(share - 0.93)).toBeLessThan(0.005);
       expect(Math.abs(first.card.left - (width - second.card.right))).toBeLessThanOrEqual(2);
       expect(first.card.left % 1).toBe(0);
       expect(second.card.left % 1).toBe(0);
