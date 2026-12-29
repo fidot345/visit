@@ -16,12 +16,26 @@ export const work = {
   label: 'Work',
 } as const;
 
+/** The last screen of the home page. The contacts themselves are in contacts.ts. */
+export const contact = {
+  id: 'contact',
+  label: 'Contact',
+  prompt: '>',
+  title: "let's build something",
+  cursor: '_',
+  intro: "I'm Max. I build websites and 3D for the browser.",
+  /** Said by screen readers before the address. */
+  copyLabel: 'Copy',
+  copied: 'Copied',
+  copyright: `© 2026 ${site.name}`,
+} as const;
+
 export const header = {
   homeLabel: 'DevByMaxon, home page',
   navLabel: 'Main',
   menu: [
     { label: work.label, href: `#${work.id}` },
-    { label: 'Contact', href: '#contact' },
+    { label: contact.label, href: `#${contact.id}` },
   ],
   close: { label: 'Close', href: `/#${work.id}` },
 } as const;

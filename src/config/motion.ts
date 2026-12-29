@@ -24,6 +24,9 @@ export const assembly = {
   hintFade: 0.2,
 } as const;
 
+/** Seconds for which "Copied" stays under the address on the last screen. */
+export const copiedTime = 2;
+
 /** The big M in the centre: its height as a share of the screen, if the width allows it. */
 export const markHeight = 0.7;
 

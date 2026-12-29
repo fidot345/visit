@@ -37,6 +37,8 @@
 
   --color-text: #ececec;
   --color-text-muted: #b4b4b4;
+  --color-button: #ececec;
+  --color-button-text: #0b0b0b;
   /* Shown in place of a project photo until it is loaded */
   --color-cover: #6b6b6b;
 
@@ -75,6 +77,15 @@
   --card-radius: 27px;
   --card-name-gap: 18px;
   --card-row-gap: 45px;
+
+  /*
+   * The last screen: the round button and the space around it. The font draws "i" and "l" half a
+   * pixel of its grid aside: on a large screen dark text is even only in sizes that are multiples of 18.
+   */
+  --contact-button: 180px;
+  --contact-button-text: var(--text-27);
+  --contact-gap: 36px;
+  --contact-gap-small: 18px;
 }
 
 @media (width >= 768px) {
@@ -85,6 +96,9 @@
     --logo-size: 45px;
     --logo-gap: 18px;
     --nav-gap: 36px;
+    --contact-button: 252px;
+    --contact-button-text: var(--text-36);
+    --contact-gap: 45px;
   }
 }
 

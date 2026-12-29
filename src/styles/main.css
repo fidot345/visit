@@ -3,6 +3,7 @@
 @import '../ui/header.css';
 @import '../hero/hero.css';
 @import '../work/cards.css';
+@import '../contact/contact.css';
 
 *,
 *::before,
