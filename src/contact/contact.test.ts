@@ -10,14 +10,14 @@ const linksOf = (html: string) =>
   }));
 
 describe('contacts', () => {
-  it('are the email and GitHub, nothing else', () => {
+  it('are the buttons Email me and GitHub, nothing else', () => {
     expect(linksOf(renderContact(contacts))).toEqual([
       { href: 'mailto:devbymaxon@gmail.com', label: 'Email me' },
       { href: 'https://github.com/fidot345', label: 'GitHub' },
     ]);
   });
 
-  it('get one more link from one more line in the list', () => {
+  it('get one more button from one more line in the list', () => {
     const upwork = { label: 'Upwork', url: 'https://example.com/?a=1&b=2' };
     const more: Contacts = [...contacts, upwork];
     const html = renderContact(more);
@@ -27,6 +27,7 @@ describe('contacts', () => {
       href: 'https://example.com/?a=1&amp;b=2',
       label: 'Upwork',
     });
+    expect(html.match(/class="contact__button"/g)).toHaveLength(more.length);
     expect(html.match(/target="_blank" rel="noopener"/g)).toHaveLength(contacts.length);
   });
 

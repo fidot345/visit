@@ -1,10 +1,10 @@
-/** The big button and, under it, the address to copy. */
+/** The first button and, under the buttons, the address to copy. */
 export interface MainContact {
   readonly label: string;
   readonly email: string;
 }
 
-/** A link at the bottom of the last screen. It opens in a new tab. */
+/** A button next to the first one. It opens in a new tab. */
 export interface ContactLink {
   readonly label: string;
   readonly url: string;

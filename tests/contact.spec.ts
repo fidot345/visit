@@ -19,9 +19,9 @@ const screens = [
 const parts = [
   '.contact__title',
   '.contact__intro',
-  '.contact__button',
+  '.contact__button:first-child',
+  '.contact__button:last-child',
   '.contact__address',
-  '.contact__link',
   '.contact__copyright',
 ];
 
@@ -78,7 +78,7 @@ for (const { width, height, titleLines } of screens) {
     expect(lines).toBeCloseTo(titleLines, 1);
   });
 
-  test(`nothing overlaps and the button is round at ${width.toString()}×${height.toString()}`, async ({
+  test(`the buttons are a pair in the centre at ${width.toString()}×${height.toString()}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -91,21 +91,34 @@ for (const { width, height, titleLines } of screens) {
         return { left, right, top, bottom, width: right - left, height: bottom - top };
       }),
     );
-    const [title, intro, button, address, link, copyright] = boxes;
-    if (!title || !intro || !button || !address || !link || !copyright) {
+    const [title, intro, emailMe, gitHub, address, copyright] = boxes;
+    if (!title || !intro || !emailMe || !gitHub || !address || !copyright) {
       throw new Error('Some part of the block is missing');
     }
 
     expect(intro.top).toBeGreaterThanOrEqual(title.bottom);
-    expect(button.top).toBeGreaterThan(intro.bottom);
-    expect(address.top).toBeGreaterThanOrEqual(button.bottom);
-    expect(link.top).toBeGreaterThan(address.bottom);
-    expect(copyright.left).toBeGreaterThan(link.right);
+    expect(emailMe.top).toBeGreaterThan(intro.bottom);
+    expect(address.top).toBeGreaterThanOrEqual(emailMe.bottom);
+    expect(copyright.top).toBeGreaterThan(address.bottom);
 
-    expect(button.width).toBe(button.height);
-    await expect(page.locator('.contact__button')).toHaveCSS('border-radius', '50%');
+    // Email me is on the left, GitHub of the same size is on the right in the same row.
+    await expect(emailLink(page)).toHaveClass('contact__button');
+    expect(await emailLink(page).boundingBox()).toMatchObject({ x: emailMe.left, y: emailMe.top });
+    expect(await githubLink(page).boundingBox()).toMatchObject({ x: gitHub.left, y: gitHub.top });
+    expect(gitHub.left).toBeGreaterThan(emailMe.right);
+    expect(gitHub.top).toBe(emailMe.top);
+    expect(emailMe.width).toBe(emailMe.height);
+    expect([gitHub.width, gitHub.height]).toEqual([emailMe.width, emailMe.height]);
+    for (const button of [emailLink(page), githubLink(page)]) {
+      await expect(button).toHaveCSS('border-radius', '50%');
+      // The label stays inside the circle.
+      const label = await button.locator('span').boundingBox();
+      expect(label?.width).toBeLessThan(emailMe.width * 0.8);
+    }
+
     // What is centred starts at a whole pixel: between pixels the font gets uneven.
-    for (const { left, right } of [title, intro, button, address]) {
+    const pair = { left: emailMe.left, right: gitHub.right };
+    for (const { left, right } of [title, intro, pair, address]) {
       expect(left % 1).toBe(0);
       expect(Math.abs((left + right) / 2 - width / 2)).toBeLessThanOrEqual(1);
     }
@@ -159,10 +172,12 @@ test('screen readers get the title without the signs of the command line', async
   );
 });
 
-test('the button is white with black text', async ({ page }) => {
+test('both buttons are light grey with black text', async ({ page }) => {
   await page.goto('/');
-  await expect(emailLink(page)).toHaveCSS('background-color', 'rgb(236, 236, 236)');
-  await expect(emailLink(page)).toHaveCSS('color', 'rgb(11, 11, 11)');
+  for (const button of [emailLink(page), githubLink(page)]) {
+    await expect(button).toHaveCSS('background-color', 'rgb(208, 208, 208)');
+    await expect(button).toHaveCSS('color', 'rgb(11, 11, 11)');
+  }
 });
 
 test('GitHub opens in a new tab', async ({ page }) => {
@@ -177,7 +192,7 @@ test.describe('the address', () => {
   test('is copied by a click and shows Copied for a while', async ({ page }) => {
     await page.goto('/#contact');
     await expect(statusOf(page)).toBeEmpty();
-    const before = await page.locator('.contact__footer').boundingBox();
+    const before = await page.locator('.contact__copyright').boundingBox();
     const addressBefore = await addressButton(page).boundingBox();
 
     await addressButton(page).click();
@@ -188,7 +203,7 @@ test.describe('the address', () => {
     // Nothing moves, and the address is still there.
     await expect(addressButton(page)).toHaveText(email);
     expect(await addressButton(page).boundingBox()).toEqual(addressBefore);
-    expect(await page.locator('.contact__footer').boundingBox()).toEqual(before);
+    expect(await page.locator('.contact__copyright').boundingBox()).toEqual(before);
 
     await expect(statusOf(page)).toBeEmpty({ timeout: (copiedTime + 1) * 1000 });
   });
@@ -222,12 +237,14 @@ test.describe('from the keyboard', () => {
     await page.goto('/');
     await page.locator('.card').last().focus();
 
-    for (const target of [emailLink(page), addressButton(page), githubLink(page)]) {
+    for (const target of [emailLink(page), githubLink(page), addressButton(page)]) {
       await page.keyboard.press('Tab');
       await expect(target).toBeFocused();
       await expect(target).toHaveCSS('outline-style', 'solid');
       await expect(target).toBeInViewport({ ratio: 1 });
     }
+    await page.keyboard.press('Shift+Tab');
+    await expect(githubLink(page)).toBeFocused();
     await openGithubFrom(page, () => page.keyboard.press('Enter'));
 
     await page.bringToFront();
@@ -269,10 +286,10 @@ test.describe('through the ink of the mouse', () => {
       await page.mouse.click(x, y);
     };
 
-    await clickThroughInk('.contact__button');
+    await clickThroughInk('.contact__button:first-child');
     await expect(page.locator('body')).toHaveAttribute('data-letter', `mailto:${email}`);
     await clickThroughInk('.contact__address');
     await expect(statusOf(page)).toHaveText('Copied');
-    await openGithubFrom(page, () => clickThroughInk('.contact__link'));
+    await openGithubFrom(page, () => clickThroughInk('.contact__button:last-child'));
   });
 });
