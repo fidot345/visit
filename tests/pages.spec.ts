@@ -1,23 +1,23 @@
 import { expect, test } from '@playwright/test';
 
-const homeHeading = 'DevByMaxon — Web & 3D Developer';
+const homeHeadings = ['DevByMaxon — Web & 3D Developer', 'Vanta Cruiser', 'Tannrieder'];
 
 const pages = [
-  { path: '/', heading: homeHeading, links: ['Work', 'Contact'] },
-  { path: '/work/vanta-cruiser', heading: 'Vanta Cruiser', links: ['Close'] },
-  { path: '/work/tannrieder', heading: 'Tannrieder', links: ['Close'] },
+  { path: '/', headings: homeHeadings, links: ['Work', 'Contact'] },
+  { path: '/work/vanta-cruiser', headings: ['Vanta Cruiser'], links: ['Close'] },
+  { path: '/work/tannrieder', headings: ['Tannrieder'], links: ['Close'] },
 ];
 
 for (const javaScriptEnabled of [true, false]) {
   test.describe(`JavaScript ${javaScriptEnabled ? 'on' : 'off'}`, () => {
     test.use({ javaScriptEnabled });
 
-    for (const { path, heading, links } of pages) {
+    for (const { path, headings, links } of pages) {
       test(`${path} opens directly`, async ({ page }) => {
         const response = await page.goto(path);
         expect(response?.status()).toBe(200);
 
-        await expect(page.getByRole('heading')).toHaveText([heading]);
+        await expect(page.getByRole('heading')).toHaveText(headings);
         await expect(page.getByRole('navigation').getByRole('link')).toHaveText(links);
 
         const logo = page.getByRole('banner').getByRole('link', { name: 'DevByMaxon' });
@@ -27,13 +27,17 @@ for (const javaScriptEnabled of [true, false]) {
       });
     }
 
-    for (const name of ['Close', 'DevByMaxon, home page']) {
-      test(`"${name}" leads from a project to the home page`, async ({ page }) => {
+    for (const { name, url, target } of [
+      { name: 'Close', url: '/#work', target: '.work' },
+      { name: 'DevByMaxon, home page', url: '/', target: '.hero' },
+    ]) {
+      test(`"${name}" leads from a project to ${url}`, async ({ page }) => {
         await page.goto('/work/vanta-cruiser');
         await page.getByRole('link', { name }).click();
 
-        await expect(page).toHaveURL('/');
-        await expect(page.getByRole('heading')).toHaveText([homeHeading]);
+        await expect(page).toHaveURL(url);
+        await expect(page.getByRole('heading')).toHaveText(homeHeadings);
+        await expect(page.locator(target)).toBeInViewport({ ratio: 0.99 });
       });
     }
   });
@@ -53,7 +57,7 @@ test('header works from the keyboard and shows focus', async ({ page }) => {
   await expect(close).toHaveCSS('outline-style', 'solid');
 
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/#work');
 });
 
 const white = 0xec;
@@ -67,6 +71,7 @@ for (const { width, texts } of [
       '.header__role': grey,
       '.header__nav': white,
       '.hero__scroll': white,
+      '.card:first-child .card__name': white,
     },
   },
   {
@@ -76,6 +81,7 @@ for (const { width, texts } of [
       '.header__nav': white,
       '.hero__role': grey,
       '.hero__scroll': white,
+      '.card:first-child .card__name': white,
     },
   },
 ]) {

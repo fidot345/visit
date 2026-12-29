@@ -32,11 +32,10 @@ for (const { width, height, columns } of screens) {
     });
 
     test('the first screen fits without scrolling', async ({ page }) => {
-      const pageSize = await page.evaluate(() => {
-        const { scrollWidth, scrollHeight } = document.documentElement;
-        return { width: scrollWidth, height: scrollHeight };
-      });
-      expect(pageSize).toEqual({ width, height });
+      const hero = await boxOf(page.locator('.hero'));
+      expect(Math.abs(hero.bottom - height)).toBeLessThan(1);
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scrollWidth).toBe(width);
     });
 
     test('the header is one line of the same text', async ({ page }) => {
@@ -151,13 +150,7 @@ test('the role is grey and is not a link', async ({ page }) => {
 test('screen readers get the heading instead of the code', async ({ page }) => {
   await page.goto('/');
 
-  expect(await page.getByRole('main').ariaSnapshot()).toBe(
-    '- main:\n  - heading "DevByMaxon — Web & 3D Developer" [level=1]',
+  expect(await page.locator('.hero').ariaSnapshot()).toBe(
+    '- heading "DevByMaxon — Web & 3D Developer" [level=1]',
   );
-});
-
-test('header links lead to their sections', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Work' }).click();
-  await expect(page).toHaveURL('/#work');
 });

@@ -1,6 +1,7 @@
 import { site } from '../data/copy.ts';
 import { projects } from '../data/projects.ts';
 import { renderHero } from '../hero/hero.ts';
+import { renderWork } from '../work/cards.ts';
 import { type HeaderKind, renderHeader } from './header.ts';
 import { escapeHtml } from './html.ts';
 
@@ -41,7 +42,9 @@ const crispFilter =
   `</filter></svg>`;
 
 function renderMain(page: Page, heroCode: readonly string[]): string {
-  if (page.kind === 'home') return `<main>${renderHero(page.heading, heroCode)}</main>`;
+  if (page.kind === 'home') {
+    return `<main>${renderHero(page.heading, heroCode)}${renderWork(projects)}</main>`;
+  }
   return `<main class="page"><h1 class="page__title crisp">${escapeHtml(page.heading)}</h1></main>`;
 }
 

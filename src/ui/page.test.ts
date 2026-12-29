@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { hero, site } from '../data/copy.ts';
+import { header, hero, site, work } from '../data/copy.ts';
+import { projects } from '../data/projects.ts';
 import { escapeHtml } from './html.ts';
 import { pages, renderPage } from './page.ts';
 
@@ -28,6 +29,21 @@ describe('pages', () => {
     expect(html.includes('class="hero"')).toBe(isHome);
     expect(html.match(/<pre /g) ?? []).toHaveLength(isHome ? code.length : 0);
     expect(html.includes(`>${escapeHtml(hero.role)}</p>`)).toBe(isHome);
+
+    const cards = [...html.matchAll(/<a class="card" href="([^"]+)">.*?<h2[^>]*>([^<]+)</g)];
+    expect(cards.map(([, href, name]) => ({ href, name }))).toEqual(
+      isHome ? projects.map(({ slug, name }) => ({ href: `/work/${slug}`, name })) : [],
+    );
+  });
+
+  it('Work and Close lead to the section with the projects', () => {
+    const [home] = pages;
+    if (!home) throw new Error('No home page');
+    const html = renderPage('<!--page-body-->', home, mark, code);
+
+    expect(html).toContain(`<section class="work" id="${work.id}"`);
+    expect(header.menu[0].href).toBe(`#${work.id}`);
+    expect(header.close.href).toBe(`/#${work.id}`);
   });
 
   it('escapes text from data', () => {

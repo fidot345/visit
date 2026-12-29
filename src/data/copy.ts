@@ -10,12 +10,18 @@ export const hero = {
   scroll: 'Scroll',
 } as const;
 
+/** The section of the home page with the projects. */
+export const work = {
+  id: 'work',
+  label: 'Work',
+} as const;
+
 export const header = {
   homeLabel: 'DevByMaxon, home page',
   navLabel: 'Main',
   menu: [
-    { label: 'Work', href: '#work' },
+    { label: work.label, href: `#${work.id}` },
     { label: 'Contact', href: '#contact' },
   ],
-  close: { label: 'Close', href: '/' },
+  close: { label: 'Close', href: `/#${work.id}` },
 } as const;

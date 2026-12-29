@@ -28,6 +28,8 @@
 
   --color-text: #ececec;
   --color-text-muted: #b4b4b4;
+  /* Shown in place of a project photo until it is there */
+  --color-cover: #6b6b6b;
 
   --font-text: Monocraft, monospace;
   --font-code: 'JetBrains Mono', monospace;
@@ -58,6 +60,11 @@
   --header-height: calc(2 * var(--page-gutter) + var(--header-row));
   --hero-footer-height: calc(45px + var(--page-gutter));
   --focus-ring: 3px;
+
+  /* Project widgets on the home page */
+  --card-radius: 27px;
+  --card-name-gap: 18px;
+  --card-row-gap: 45px;
 }
 
 @media (width >= 768px) {
