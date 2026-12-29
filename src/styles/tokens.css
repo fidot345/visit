@@ -39,8 +39,8 @@
   --color-text-muted: #b4b4b4;
   /* View and Visit site */
   --color-button: #ececec;
-  /* Email me and GitHub are a little darker */
-  --color-contact-button: #d0d0d0;
+  /* Email me and GitHub are darker. The warm tint is chosen by the customer. */
+  --color-contact-button: #bdb5b5;
   --color-button-text: #0b0b0b;
   /* Shown in place of a project photo until it is loaded */
   --color-cover: #6b6b6b;

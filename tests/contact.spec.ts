@@ -41,6 +41,20 @@ async function openGithubFrom(page: Page, action: () => Promise<void>) {
   await expect(await popup).toHaveURL(github);
 }
 
+/** Brightness of a computed colour like "rgb(11, 11, 11)", by the formula of WCAG. */
+function luminanceOf(color: string) {
+  const [red = NaN, green = NaN, blue = NaN] = (color.match(/\d+/g) ?? []).map((value) => {
+    const part = Number(value) / 255;
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrastOf(first: string, second: string) {
+  const [dark = NaN, light = NaN] = [luminanceOf(first), luminanceOf(second)].sort((a, b) => a - b);
+  return (light + 0.05) / (dark + 0.05);
+}
+
 async function centreOf(page: Page, selector: string) {
   const box = await page.locator(selector).boundingBox();
   if (!box) throw new Error(`No ${selector} on the screen`);
@@ -172,11 +186,33 @@ test('screen readers get the title without the signs of the command line', async
   );
 });
 
-test('both buttons are light grey with black text', async ({ page }) => {
+test('both buttons are #bdb5b5 with readable black text', async ({ page }) => {
   await page.goto('/');
   for (const button of [emailLink(page), githubLink(page)]) {
-    await expect(button).toHaveCSS('background-color', 'rgb(208, 208, 208)');
+    await expect(button).toHaveCSS('background-color', 'rgb(189, 181, 181)');
     await expect(button).toHaveCSS('color', 'rgb(11, 11, 11)');
+    const { color, backgroundColor } = await button.evaluate((element) => {
+      const { color, backgroundColor } = getComputedStyle(element);
+      return { color, backgroundColor };
+    });
+    expect(contrastOf(color, backgroundColor)).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test('the focus ring of both buttons stands out from the background', async ({ page }) => {
+  await page.goto('/#contact');
+  await page.locator('.card').last().focus();
+  for (const button of [emailLink(page), githubLink(page)]) {
+    await expect(button).toHaveCSS('outline-style', 'none');
+    await page.keyboard.press('Tab');
+    await expect(button).toBeFocused();
+    await expect(button).toHaveCSS('outline-style', 'solid');
+    await expect(button).toHaveCSS('outline-width', '3px');
+    // There is a gap between the button and the ring, so the ring is seen against the page.
+    await expect(button).toHaveCSS('outline-offset', '3px');
+    const ring = await button.evaluate((element) => getComputedStyle(element).outlineColor);
+    // The background is never lighter than #454545.
+    expect(contrastOf(ring, 'rgb(69, 69, 69)')).toBeGreaterThanOrEqual(3);
   }
 });
 
