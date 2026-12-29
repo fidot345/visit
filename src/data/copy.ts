@@ -2,7 +2,7 @@ export const site = {
   name: 'DevByMaxon',
   title: 'DevByMaxon — Web & 3D Developer',
   description:
-    "I'm Max. I build websites and 3D for the browser. See two projects: Vanta Cruiser and Tannrieder.",
+    "I'm Max. I build websites and 3D for the browser. See two projects: Vanta Cruiser and Schreinerei Tannrieder.",
 } as const;
 
 export const hero = {

@@ -2,12 +2,15 @@ import { work } from '../data/copy.ts';
 import type { Project } from '../data/projects.ts';
 import { escapeHtml } from '../ui/html.ts';
 
-/** The cover keeps the 4:3 shape and cuts the corners of whatever is put inside it. */
-function renderCard({ slug, name }: Project): string {
+/** The link is called by the name alone: the description of the photo is not a part of it. */
+function renderCard({ slug, name, cover }: Project): string {
+  const nameId = escapeHtml(`${slug}-name`);
   return (
-    `<a class="card" href="/work/${escapeHtml(slug)}">` +
-    `<div class="card__cover"></div>` +
-    `<h2 class="card__name crisp">${escapeHtml(name)}</h2>` +
+    `<a class="card" href="/work/${escapeHtml(slug)}" aria-labelledby="${nameId}">` +
+    `<div class="card__cover">` +
+    `<img class="card__photo" src="${escapeHtml(cover.src)}" alt="${escapeHtml(cover.alt)}" />` +
+    `</div>` +
+    `<h2 class="card__name crisp" id="${nameId}">${escapeHtml(name)}</h2>` +
     `</a>`
   );
 }
