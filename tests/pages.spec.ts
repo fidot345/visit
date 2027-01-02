@@ -78,9 +78,29 @@ test('header works from the keyboard and shows focus', async ({ page }) => {
 const white = 0xec;
 const grey = 0xb4;
 
-for (const { width, texts } of [
+const projectTexts = {
+  '.project__title': white,
+  '.info__description': white,
+  '.info__detail:first-child dt': grey,
+  '.info__detail:first-child dd': white,
+  '.gallery__next': white,
+};
+
+for (const { path, width, height, texts } of [
+  { path: '/work/vanta-cruiser', width: 1920, height: 1080, texts: projectTexts },
+  { path: '/work/tannrieder', width: 1920, height: 1080, texts: projectTexts },
+  { path: '/work/vanta-cruiser', width: 1366, height: 768, texts: projectTexts },
+  { path: '/work/tannrieder', width: 1366, height: 768, texts: projectTexts },
   {
+    path: '/work/vanta-cruiser',
+    width: 390,
+    height: 800,
+    texts: { ...projectTexts, '.info__note': grey },
+  },
+  {
+    path: '/',
     width: 1366,
+    height: 800,
     texts: {
       '.header__name': white,
       '.header__role': grey,
@@ -95,7 +115,9 @@ for (const { width, texts } of [
     },
   },
   {
+    path: '/',
     width: 390,
+    height: 800,
     texts: {
       '.header__name': white,
       '.header__nav': white,
@@ -110,9 +132,9 @@ for (const { width, texts } of [
     },
   },
 ]) {
-  test(`pixel font has no blurred edges at ${width.toString()} px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto('/');
+  test(`pixel font has no blurred edges on ${path} at ${width.toString()} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
     // The dots of the live background are as bright as a blurred edge, so only the gradient is left.
     await page.addStyleTag({ content: '.background { visibility: hidden; }' });

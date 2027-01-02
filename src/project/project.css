@@ -1,0 +1,204 @@
+/*
+ * On a phone everything goes one under another. Close stays in sight together with the whole header:
+ * texts and photos pass under it. At the top of the page the header is as high as on the home page.
+ */
+.project-page .header {
+  position: sticky;
+  top: calc(var(--project-header-gap) - var(--page-gutter));
+  z-index: 1;
+  padding-bottom: var(--project-header-gap);
+  background: var(--color-bg-middle);
+}
+
+/* The link to the live website stays in sight too, at the bottom. */
+.project {
+  display: grid;
+  gap: var(--project-gap);
+  padding-top: calc(var(--page-gutter) - var(--project-header-gap));
+  padding-inline: var(--page-gutter);
+}
+
+.project__title {
+  margin: 0;
+  font-size: var(--project-title);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.info__text {
+  font-size: var(--project-text);
+  line-height: var(--project-leading);
+}
+
+.info__description {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.info__details {
+  display: grid;
+  gap: var(--project-line-gap);
+  margin: var(--project-gap) 0 0;
+}
+
+.info__detail dt,
+.info__detail dd {
+  display: inline;
+  margin: 0;
+}
+
+.info__detail dt {
+  color: var(--color-text-muted);
+}
+
+.info__visit {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  gap: var(--page-gutter);
+  align-items: center;
+  min-height: var(--project-bar);
+  padding-inline: var(--page-gutter);
+  background: var(--color-bg-corner);
+}
+
+.info__note {
+  flex: 1;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.info__button {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  height: var(--project-button);
+  padding-inline: var(--project-button-padding);
+  font-size: var(--project-button-text);
+  line-height: 1;
+  color: var(--color-button-text);
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--color-button);
+  border-radius: calc(var(--project-button) / 2);
+}
+
+/* Next to the note the button is as wide as its text. */
+.info__note + .info__button {
+  flex: none;
+}
+
+/* The bar with the button covers neither the last link nor its focus ring. */
+.gallery {
+  display: grid;
+  gap: var(--project-photo-gap);
+  align-content: start;
+  padding-bottom: calc(var(--project-bar) + var(--page-gutter) / 2);
+}
+
+/* Keeps the place of a photo and cuts its corners. */
+.gallery__place {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--color-cover);
+  border-radius: var(--card-radius);
+}
+
+.gallery__place--cover {
+  aspect-ratio: 2 / 1;
+}
+
+.gallery__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gallery__next {
+  justify-self: start;
+  padding-block: calc(var(--page-gutter) / 2);
+  margin-top: calc(var(--page-gutter) / 2);
+  font-size: var(--project-next);
+  line-height: 1;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 9px;
+}
+
+/* Photos on the left half of the screen, information on the right one. */
+@media (width >= 1024px) {
+  /* Nothing passes under Close here, so it needs no bar: the rest of the header leaves with the page. */
+  .project-page .header {
+    position: static;
+    padding-bottom: var(--page-gutter);
+    background: none;
+  }
+
+  .project-page .header__nav {
+    position: fixed;
+    top: var(--page-gutter);
+    right: var(--page-gutter);
+    z-index: 1;
+  }
+
+  .project {
+    /* Whole pixels only: between them the strokes of the pixel font get thicker. */
+    grid-template-columns: round(down, var(--project-photos), 1px) 1fr;
+    column-gap: 0;
+    padding: 0;
+  }
+
+  .project__title {
+    grid-column: 1 / -1;
+    padding-inline: var(--page-gutter);
+  }
+
+  .gallery {
+    grid-row: 2;
+    padding-bottom: calc(var(--page-gutter) / 2);
+    margin-left: var(--project-photo-gap);
+  }
+
+  /*
+   * Sticks exactly where it stands from the start, so it never moves. On a very low screen the text
+   * scrolls inside, and the button stays in sight together with its focus ring.
+   */
+  .info {
+    --top: calc(var(--header-height) + var(--project-title) + var(--project-gap));
+
+    position: sticky;
+    top: var(--top);
+    display: flex;
+    flex-direction: column;
+    grid-row: 2;
+    grid-column: 2;
+    gap: var(--project-gap);
+    align-self: start;
+    max-height: calc(100svh - var(--top) - 2 * var(--focus-ring));
+    padding-inline: var(--page-gutter);
+  }
+
+  .info__text {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .info__visit {
+    position: static;
+    flex: none;
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .info__note {
+    display: none;
+  }
+
+  .info__button {
+    flex: none;
+  }
+}

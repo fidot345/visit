@@ -30,11 +30,30 @@ describe('pages', () => {
     expect(html.match(/<pre /g) ?? []).toHaveLength(isHome ? code.length : 0);
     expect(html.includes(`>${escapeHtml(hero.role)}</p>`)).toBe(isHome);
     expect(html.includes('class="contact"')).toBe(isHome);
+    expect(html.includes('class="info"')).toBe(!isHome);
+    expect(html.includes('class="gallery"')).toBe(!isHome);
 
     const cards = [...html.matchAll(/<a class="card" href="([^"]+)"[^>]*>.*?<h2[^>]*>([^<]+)</g)];
     expect(cards.map(([, href, name]) => ({ href, name }))).toEqual(
       isHome ? projects.map(({ slug, name }) => ({ href: `/work/${slug}`, name })) : [],
     );
+  });
+
+  it('each project leads to the other one', () => {
+    const links = pages.flatMap((page) =>
+      page.kind === 'project' ? [[page.project.slug, page.next.slug]] : [],
+    );
+
+    expect(links).toEqual([
+      ['vanta-cruiser', 'tannrieder'],
+      ['tannrieder', 'vanta-cruiser'],
+    ]);
+  });
+
+  it('the concept is called a concept in the description for search engines', () => {
+    const page = pages.find(({ file }) => file === 'work/tannrieder.html');
+
+    expect(page?.description).toMatch(/ Concept, fictional company\.$/);
   });
 
   it('Work and Close lead to the section with the projects', () => {
