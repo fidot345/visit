@@ -18,7 +18,6 @@ function readLook(element: HTMLElement): Look {
     corner: color('--color-bg-corner'),
     dot: color('--color-dot'),
     ink: color('--color-ink'),
-    inkRim: color('--color-ink-rim'),
     centre: { x: share('--bg-light-x'), y: share('--bg-light-y') },
   };
 }
@@ -63,7 +62,7 @@ export function startBackground(parts: readonly HTMLElement[]): () => void {
   const draw = (moment: Moment) => {
     time = moment.time;
     const level = pickLevel(moment.delta);
-    const { resolution, dots, hasWater, hasLiquid } = qualityLevels[level];
+    const { resolution, dots, hasLiquid } = qualityLevels[level];
     const pixelRatio = Math.min(maxPixelRatio, window.devicePixelRatio);
     canvas.dataset.quality = level;
     const isOver = renderer.draw({
@@ -74,7 +73,6 @@ export function startBackground(parts: readonly HTMLElement[]): () => void {
       pointer,
       hasMouse,
       dotShare: dots,
-      hasWater,
       hasLiquid,
       isStill,
     });

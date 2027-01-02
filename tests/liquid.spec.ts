@@ -1,5 +1,5 @@
 import { devices, expect, type Locator, type Page, test } from '@playwright/test';
-import { liquid } from '../src/config/background.ts';
+import { liquid, trail } from '../src/config/background.ts';
 
 interface Place {
   readonly x: number;
@@ -138,12 +138,30 @@ for (const { path, site } of projects) {
       expect(during.sharpness).toBeLessThan(0.5 * before.sharpness);
 
       await unfreeze(page);
-      // The mouse stands still. The grey haze under the text lives longer than the blur.
-      await page.waitForTimeout(1200);
+      // The mouse stands still. The blur fades together with the trail.
+      await page.waitForTimeout(trail.fade * 1000);
       const after = await lookAt(page, place);
       expect(after.sharpness).toBeGreaterThan(0.9 * before.sharpness);
       if (element === coverOf(page)) expect(after.shot.equals(before.shot)).toBe(true);
     }
+  });
+
+  test(`${path}: the blur is as wide as the trail`, async ({ page }) => {
+    await openProject(page, path);
+    const { x, y } = await centreOf(coverOf(page));
+    const aside = [-trail.radius - 10, -40, 0, 40, trail.radius + 10];
+    const pixels = await freezeAt(
+      page,
+      { x, y },
+      aside.map((down) => ({ x: x - 40, y: y + down })),
+    );
+    expect(pixels.map(([, , , opacity]) => opacity === opaque)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      false,
+    ]);
   });
 
   test(`${path}: the blur begins under the cursor while it moves fast`, async ({ page }) => {
@@ -205,16 +223,14 @@ for (const { path, site } of projects) {
 }
 
 test('the copy of the page is the same as the page', async ({ page }) => {
-  // The same site, only the copy is neither blurred nor bent, and even old ink shows it.
-  const numbers = new RegExp(
-    `fresh:\\{[^}]*\\},blur:${liquid.blur.toString()},bend:${liquid.bend.toString()},drag:[\\d.]+`,
-  );
+  // The same site, only the copy is neither blurred nor bent.
+  const numbers = new RegExp(`blur:${liquid.blur.toString()},bend:${liquid.bend.toString()}`);
   let isChanged = false;
   await page.route('**/assets/*.js', async (route) => {
     const response = await route.fetch();
     const code = await response.text();
     isChanged ||= numbers.test(code);
-    const body = code.replace(numbers, 'fresh:{from:.02,to:.03},blur:0,bend:0,drag:0');
+    const body = code.replace(numbers, 'blur:0,bend:0');
     await route.fulfill({ response, body });
   });
 
@@ -270,16 +286,21 @@ test('the blur follows the page when it scrolls', async ({ page }) => {
 });
 
 test('Close gets its line under the blur too', async ({ page }) => {
-  await openProject(page, '/work/tannrieder');
   const close = page.getByRole('link', { name: 'Close', exact: true });
-  const place = await centreOf(close);
-  /** The line is a little under the text, and nothing else is there. */
-  const line = [11, 13, 15, 17].map((down) => ({ x: place.x, y: place.y + down }));
-  const brightest = (pixels: readonly Pixel[]) => Math.max(...pixels.map(([red]) => red));
+  /** The brightest place a little under the text, where the blurred line has to be. */
+  const shadeUnderText = async (hasLine: boolean) => {
+    await openProject(page, '/work/tannrieder');
+    const content = '.header a { text-decoration: none !important; }';
+    if (!hasLine) await page.addStyleTag({ content });
+    const place = await centreOf(close);
+    const line = [11, 13, 15, 17].map((down) => ({ x: place.x, y: place.y + down }));
+    return Math.max(...(await freezeAt(page, place, line)).map(([red]) => red));
+  };
 
-  const without = brightest(await freezeAt(page, { x: place.x, y: place.y + 45 }, line));
-  await unfreeze(page);
-  const withLine = brightest(await freezeAt(page, place, line));
+  // The same blur over the same text, and only the line is missing.
+  const without = await shadeUnderText(false);
+  await expect(close).toHaveCSS('text-decoration-line', 'none');
+  const withLine = await shadeUnderText(true);
   await expect(close).toHaveCSS('text-decoration-line', 'underline');
   expect(withLine).toBeGreaterThan(without + 20);
 });

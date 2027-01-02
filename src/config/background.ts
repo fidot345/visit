@@ -38,71 +38,44 @@ export const cloud = {
 } as const;
 
 /**
- * Black ink that follows the mouse between the gradient and the dots.
- * Larger: change `radius`, and in the same way `spread` (as its square), the speeds of the water and
- * `water.radius`. Longer: `fade`. Brighter edge: `rim`. Livelier: `push` and `fastest`.
+ * A soft even stripe that follows the mouse between the gradient and the dots. Its width and its time
+ * are measured from the video of the customer.
+ * Wider: change `radius`. Longer: `fade`. Easier to see: `opacity`.
  */
 export const trail = {
-  /** Pixels from the middle of a fresh stroke to where it is noticeably weaker. */
-  radius: 25,
-  /** A stroke is a row of blots: by how much of the radius they differ, and how long they are. */
-  uneven: 0.45,
-  unevenLength: 48,
-  /** Seconds in which ink disappears without a rest. Nothing is seen after about 1.6 of them. */
-  fade: 2.3,
-  /** How it does so: near 0 evenly, larger is faster at first and softer at the end. */
-  fadeBend: 1.5,
-  /** How much ink a stroke leaves: 1 is a grey line, from 3 it is black at once. */
-  flow: 3,
-  /** How black the ink is at its thickest, from 0 to 1. */
-  darkness: 0.86,
-  /** Ink thinner than `from` is not seen, thicker than `to` is as black as it gets. */
-  visible: { from: 0.04, to: 0.62 },
+  /** Pixels from the path of the cursor to where the stripe ends. Its dense part is 0.6 of them. */
+  radius: 90,
   /**
-   * Light along the edge of the ink. It comes from the upper left: `shade` is how much of it gets to
-   * the other side. Ink from `from` to `to` counts as the edge, the light is strongest at `peak`. It
-   * fades together with the ink next to it, so a spot that is almost gone has no outline.
+   * The ink is at its thickest, 1, on the path of the cursor. From this thickness on all of it looks
+   * the same. So the stripe is even in the middle, and its tail gets narrower while the ink fades.
    */
-  rim: { brightness: 0.13, shade: 0.35, from: 0.01, peak: 0.09, to: 0.4 },
+  solid: 0.74,
+  /** How much the stripe covers the background, from 0 to 1. */
+  opacity: 0.24,
+  /** Seconds after which nothing is left of it. */
+  fade: 1.5,
+  /** How it fades: near 0 evenly, larger is faster at first and softer at the end. */
+  fadeBend: 1.1,
   /** A move of the cursor shorter than this many pixels leaves no ink until it adds up to more. */
   shortest: 0.5,
-  /** How fast ink spreads in still water, in square pixels per second. */
-  spread: 150,
-  /** Slow currents that draw the edge of the ink into tongues: their size in pixels and speed. */
-  currents: { size: 48, speed: 21 },
-  /** The water under the ink. The low level of quality has none, so its ink stays where it is. */
-  water: {
-    /** Share of the speed of the cursor that the water takes over, and the limit in pixels a second. */
-    push: 0.11,
-    fastest: 130,
-    /** How strongly it is pushed aside, as a share of the push ahead, and how often. */
-    sway: 1.3,
-    swayLength: 55,
-    /** How wide the cursor stirs the water, in pixels. */
-    radius: 30,
-    /** Seconds in which the water loses most of its speed. */
-    slowdown: 0.8,
-    /** Rounds in which the water finds its way around itself. More is more exact and slower. */
-    rounds: 8,
-  },
-  /** Pixels of the page in one cell of the picture of the ink and in one cell of the water. */
+  /**
+   * A mouse that is only touched must not flash the whole stripe. It gets full ink after `distance`
+   * pixels, and standing still it loses most of it in `release` seconds.
+   */
+  press: { distance: 40, release: 0.4 },
+  /** Pixels of the page in one cell of the picture of the ink. */
   inkCell: 4,
-  waterCell: 10,
 } as const;
 
 /**
- * Photos and texts of the project pages under a fresh trail: they blur and bend like in water.
- * Softer: change `blur`. Livelier: `bend` and `drag`. Longer: lower `fresh`.
+ * Photos and texts of the project pages under the trail: they blur, and its sides bend them a little.
+ * The blur has the shape of the trail and fades together with it. Softer: change `blur`.
  */
 export const liquid = {
-  /** Ink thinner than `from` does nothing to the page, and from `to` the effect is at its most. */
-  fresh: { from: 0.25, to: 0.8 },
   /** How far the picture blurs, in pixels. */
   blur: 7,
-  /** How far the edge of the trail bends the picture, in pixels. */
-  bend: 13,
-  /** For how many seconds of its way the water drags the picture along. */
-  drag: 0.1,
+  /** How far the side of the trail bends the picture, in pixels. */
+  bend: 4,
   /** Seconds in which the effect gives way to a text that is being selected. */
   calm: 0.1,
 } as const;

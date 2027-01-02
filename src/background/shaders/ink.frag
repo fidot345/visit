@@ -3,42 +3,26 @@ precision highp float;
 precision highp sampler2D;
 
 uniform sampler2D u_ink;
-uniform sampler2D u_velocity;
-uniform vec2 u_screen;
-uniform float u_delta;
-// How far the ink spreads in this frame, in CSS pixels.
-uniform float u_spread;
 uniform float u_keep;
 uniform float u_loss;
-// Currents that are always in the water: size in CSS pixels, speed in pixels per second, time.
-uniform vec3 u_currents;
+// CSS pixels in one cell of the picture of the ink.
+uniform vec2 u_cell;
+// Where the stroke of this frame begins and ends, in CSS pixels. Without a stroke its ink is 0.
+uniform vec4 u_stroke;
+uniform float u_radius;
+uniform float u_strength;
 out vec4 color;
 
-// A few slow waves across each other. Each one only shifts the water along itself, so nowhere does the
-// water gather or run out. They pull the smooth edge of the ink into tongues.
-vec2 currentsAt(vec2 place) {
-  vec2 sum = vec2(0.0);
-  for (float wave = 0.0; wave < 5.0; wave += 1.0) {
-    // The golden angle: no two waves go the same way.
-    float angle = 2.4 * wave;
-    vec2 way = vec2(cos(angle), sin(angle));
-    float size = u_currents.x * (0.8 + 0.2 * wave);
-    float phase = dot(way, place) / size + 1.7 * wave + u_currents.z * (0.5 + 0.1 * wave);
-    sum += vec2(-way.y, way.x) * cos(phase);
-  }
-  return 0.6 * u_currents.y * sum;
-}
-
-// The water carries the ink, the ink spreads a little and gets thinner.
+// The old ink gets thinner, and the new stroke lies over it. The stroke is everything near the path of
+// the cursor, so it has a round end. Strokes do not add up: where they meet, the stripe stays even.
 void main() {
-  vec2 place = gl_FragCoord.xy / vec2(textureSize(u_ink, 0));
-  vec2 velocity = texture(u_velocity, place).xy + currentsAt(place * u_screen);
-  vec2 from = place - u_delta * velocity / u_screen;
-  vec2 reach = u_spread / u_screen;
-  float around = texture(u_ink, from - vec2(reach.x, 0.0)).x +
-    texture(u_ink, from + vec2(reach.x, 0.0)).x +
-    texture(u_ink, from - vec2(0.0, reach.y)).x +
-    texture(u_ink, from + vec2(0.0, reach.y)).x;
-  float ink = 0.5 * texture(u_ink, from).x + 0.125 * around;
-  color = vec4(max(0.0, u_keep * ink - u_loss), 0.0, 0.0, 1.0);
+  float old = u_keep * texelFetch(u_ink, ivec2(gl_FragCoord.xy), 0).x - u_loss;
+
+  vec2 way = u_stroke.zw - u_stroke.xy;
+  vec2 place = gl_FragCoord.xy * u_cell - u_stroke.xy;
+  float share = clamp(dot(place, way) / max(dot(way, way), 0.0001), 0.0, 1.0);
+  float away = min(1.0, length(place - share * way) / u_radius);
+  float soft = 1.0 - away * away;
+
+  color = vec4(max(max(0.0, old), u_strength * soft * soft), 0.0, 0.0, 1.0);
 }

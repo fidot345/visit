@@ -31,9 +31,8 @@
   /* Dots of the live background. They are drawn half-transparent. */
   --color-dot: #d0d0d0;
 
-  /* Ink behind the mouse and the light along its edge */
+  /* The trail behind the mouse. It is half-transparent: how much is `trail.opacity` in src/config. */
   --color-ink: #000000;
-  --color-ink-rim: #ececec;
 
   --color-text: #ececec;
   --color-text-muted: #b4b4b4;
@@ -111,16 +110,14 @@
   --project-header-gap: 9px;
 }
 
-/* Project pages are black. Black ink is not seen there, so the mouse leaves a dark grey haze. */
+/* Project pages are black. A black trail is not seen there, so it is grey. */
 .project-page {
   --color-bg-light: #000000;
   --color-bg-middle: #000000;
   --color-bg-corner: #000000;
   /* Faint dots are seen worse on black than on grey, so all of them are brighter. */
   --color-dot: #ffffff;
-  --color-ink: #333333;
-  /* Black adds no light: haze has no bright edge. */
-  --color-ink-rim: #000000;
+  --color-ink: #575757;
 }
 
 @media (width >= 768px) {

@@ -23,6 +23,8 @@ interface Change {
   readonly lighter: number;
   /** Pixels that have changed by at least a half of the most. */
   readonly area: number;
+  /** The mean change of every row of pixels in a narrow band across the middle of the sweep. */
+  readonly across: readonly number[];
 }
 
 /** How much the picture has changed since there was no ink, from 0 to 255. */
@@ -33,13 +35,16 @@ interface Head {
 }
 
 const paths = ['/', '/work/vanta-cruiser', '/work/tannrieder'];
-/** The ink itself and the new stroke. The water takes many more. */
-const simpleDraws = 2;
-/** Seconds after the mouse has stopped in which every sign of the trail has to be gone. */
-const goneAfter = 1.8;
+/** Measured from the video of the customer: seconds until nothing is left, and pixels across. */
+const goneAfter = 1.5;
+const videoWidth = 112;
+/** How bright the trail is on black in the video, from 0 to 255. */
+const videoShade = 21;
 /** Across the middle of the screen at 1280×720. */
 const from = { x: 500, y: 500 };
 const to = { x: 1100, y: 560 };
+/** The narrow band across the middle of the sweep. */
+const band = { x: 780, y: 400, width: 40, height: 260 };
 
 const canvasOf = (page: Page) => page.locator('canvas.background');
 
@@ -80,8 +85,7 @@ const drawsDuring = async (page: Page, wait: number) =>
 
 /** The darkest and the lightest row of a narrow band across the middle of the sweep, from 0 to 255. */
 async function bandOf(page: Page) {
-  const clip = { x: 780, y: 400, width: 40, height: 260 };
-  const picture = (await page.screenshot({ clip })).toString('base64');
+  const picture = (await page.screenshot({ clip: band })).toString('base64');
   return page.evaluate(
     async ({ picture, width, height }) => {
       const bytes = Uint8Array.from(atob(picture), (char) => char.charCodeAt(0));
@@ -97,7 +101,7 @@ async function bandOf(page: Page) {
       });
       return { darkest: Math.min(...rows), lightest: Math.max(...rows) };
     },
-    { picture, width: clip.width, height: clip.height },
+    { picture, width: band.width, height: band.height },
   );
 }
 
@@ -148,7 +152,7 @@ const watchHeads = (page: Page, ahead: number) =>
 
 /** The dots float by themselves, so without them the same background is the same in every pixel. */
 const hideDots = (page: Page) =>
-  page.addInitScript(() => {
+  page.addInitScript((band) => {
     const context = WebGL2RenderingContext.prototype;
     const draw = Reflect.get(context, 'drawArrays');
     context.drawArrays = function (...call) {
@@ -179,9 +183,18 @@ const hideDots = (page: Page) =>
         (sum, [change, count]) => (Math.abs(change) >= half ? sum + count : sum),
         0,
       );
-      return { darker, lighter, area };
+      const across = Array.from({ length: band.height }, (_, row) => {
+        // In WebGL the page begins at the bottom.
+        const first = (height - 1 - band.y - row) * width + band.x;
+        const shades = Array.from({ length: band.width }, (_, column) => {
+          const index = 4 * (first + column);
+          return (pixels[index] ?? 0) - (clean?.[index] ?? 0);
+        });
+        return shades.reduce((sum, shade) => sum + shade, 0) / band.width;
+      });
+      return { darker, lighter, area, across };
     };
-  });
+  }, band);
 
 /** Can be read only in the frame in which the background is drawn. */
 const changeNow = (page: Page) =>
@@ -233,7 +246,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const path of paths) {
-  test(`${path}: ink flows after the mouse and the computing stops when it is gone`, async ({
+  test(`${path}: the trail follows the mouse and the computing stops when it is gone`, async ({
     page,
   }) => {
     await openPage(page, path);
@@ -242,7 +255,6 @@ for (const path of paths) {
 
     const moving = await trailDuring(page, () => sweep(page));
     expect(moving.draws).toBeGreaterThan(0);
-    expect(moving.atOnce).toBeGreaterThan(simpleDraws);
     // The mouse stands still, but the ink is still there.
     expect(await drawsDuring(page, 300)).toBeGreaterThan(0);
 
@@ -260,7 +272,7 @@ for (const path of paths) {
     // The live background has come in.
     await page.waitForTimeout(1500);
     await expectReady(page, path);
-    await watchHeads(page, 3 * trail.radius);
+    await watchHeads(page, trail.radius + 10);
     await page.mouse.move(100, 500);
     await expect.poll(() => page.evaluate(() => window.trailHeads.length)).toBe(1);
     // About 100 pixels in a frame: this is how fast a hand can throw the mouse across the screen.
@@ -271,8 +283,8 @@ for (const path of paths) {
     const heads = (await page.evaluate(() => window.trailHeads)).slice(1);
     expect(heads.length).toBeGreaterThan(3);
     for (const { x, underCursor, aheadOfCursor } of heads) {
-      expect(underCursor, `ink under the cursor at ${x.toString()} px`).toBeGreaterThan(15);
-      expect(aheadOfCursor, `no ink ahead of the cursor at ${x.toString()} px`).toBeLessThan(5);
+      expect(underCursor, `ink under the cursor at ${x.toString()} px`).toBeGreaterThan(6);
+      expect(aheadOfCursor, `no ink ahead of the cursor at ${x.toString()} px`).toBeLessThan(3);
     }
   });
 }
@@ -291,14 +303,14 @@ for (const path of paths) {
 
     await sweep(page);
     const { darker, lighter } = await changeNow(page);
-    expect(Math.max(darker, lighter)).toBeGreaterThan(20);
+    expect(Math.max(darker, lighter)).toBeGreaterThan(8);
 
     await page.waitForTimeout(goneAfter * 1000);
-    expect(await changeNow(page)).toEqual({ darker: 0, lighter: 0, area: 0 });
+    expect(await changeNow(page)).toMatchObject({ darker: 0, lighter: 0, area: 0 });
     expect((await page.screenshot()).equals(before)).toBe(true);
   });
 
-  test(`${path}: the trail is thin`, async ({ page }) => {
+  test(`${path}: the trail is as wide as in the video`, async ({ page }) => {
     await hideDots(page);
     await openPage(page, path);
     await hideContent(page);
@@ -308,60 +320,75 @@ for (const path of paths) {
 
     await sweep(page);
     const { area } = await changeNow(page);
-    // The mean width of its dense part in pixels. It was from 125 to 165 when the radius was 50.
+    // The mean width of its dense part in pixels: the round end adds some, the thin tail takes some.
     const width = area / Math.hypot(to.x - from.x, to.y - from.y);
-    expect(width).toBeGreaterThan(40);
-    expect(width).toBeLessThan(85);
+    expect(width).toBeGreaterThan(0.75 * videoWidth);
+    expect(width).toBeLessThan(1.2 * videoWidth);
   });
 }
 
-test('the light edge does not outlive the ink', async ({ page }) => {
-  await hideDots(page);
-  await openPage(page, '/');
-  await hideContent(page);
-  await page.waitForTimeout(1500);
-  await changeNow(page);
+for (const path of paths) {
+  test(`${path}: the trail is one even stripe without a light edge`, async ({ page }) => {
+    await hideDots(page);
+    await openPage(page, path);
+    await hideContent(page);
+    await page.waitForTimeout(1500);
+    await expectReady(page, path);
+    await changeNow(page);
 
-  await sweep(page);
-  const fresh = await changeNow(page);
-  expect(fresh.lighter).toBeGreaterThan(8);
+    await sweep(page);
+    const looks: Change[] = [];
+    await expect
+      .poll(
+        async () => {
+          const look = await changeNow(page);
+          looks.push(look);
+          return look.darker + look.lighter;
+        },
+        { intervals: [50], timeout: trail.fade * 2000 },
+      )
+      .toBe(0);
+    expect(looks.length).toBeGreaterThan(5);
 
-  const looks: Change[] = [];
-  await expect
-    .poll(
-      async () => {
-        const look = await changeNow(page);
-        looks.push(look);
-        return look.darker + look.lighter;
-      },
-      { intervals: [50], timeout: trail.fade * 2000 },
-    )
-    .toBe(0);
-  const fading = looks.filter(({ darker, lighter }) => darker < 15 && darker + lighter > 0);
-  expect(fading.length).toBeGreaterThan(3);
-  for (const { darker, lighter } of fading) expect(lighter).toBeLessThanOrEqual(0.5 * darker + 1);
-});
+    const sign = path === '/' ? -1 : 1;
+    for (const { darker, lighter, across } of looks) {
+      // On grey it only takes light away, on black it only adds some. The noise is one shade.
+      expect(path === '/' ? lighter : darker).toBeLessThanOrEqual(1);
+      // From the middle to both sides it only gets weaker: an outline would be a second hill.
+      const strengths = across.map((change) => sign * change);
+      const peak = Math.max(...strengths);
+      const middle = strengths.indexOf(peak);
+      for (const side of [strengths.slice(0, middle).reverse(), strengths.slice(middle)]) {
+        let weakest = peak;
+        for (const strength of side) {
+          expect(strength).toBeLessThan(weakest + 1.5);
+          weakest = Math.min(weakest, strength);
+        }
+      }
+    }
+  });
+}
 
-test('the ink is black with a light edge and leaves nothing behind', async ({ page }) => {
+test('on grey the trail is faint and dark and leaves nothing behind', async ({ page }) => {
   await hideDots(page);
   await openPage(page, '/');
   await hideContent(page);
   // The live background has come in.
   await page.waitForTimeout(1500);
   const clean = await bandOf(page);
+  await changeNow(page);
 
   await sweep(page);
-  await expect.poll(async () => (await bandOf(page)).darkest).toBeLessThan(clean.darkest / 2);
-  expect((await bandOf(page)).lightest).toBeGreaterThan(clean.lightest);
+  const { darker } = await changeNow(page);
+  expect(darker).toBeGreaterThan(8);
+  expect(darker).toBeLessThan(videoShade);
 
-  await page.waitForTimeout(trail.fade * 1000);
-  const after = await bandOf(page);
-  expect(Math.abs(after.darkest - clean.darkest)).toBeLessThanOrEqual(2);
-  expect(Math.abs(after.lightest - clean.lightest)).toBeLessThanOrEqual(2);
+  await page.waitForTimeout(goneAfter * 1000);
+  expect(await bandOf(page)).toEqual(clean);
 });
 
 for (const path of paths.slice(1)) {
-  test(`${path}: on black the trail is a dark grey haze and leaves nothing behind`, async ({
+  test(`${path}: on black the trail is faint and grey and leaves nothing behind`, async ({
     page,
   }) => {
     await hideDots(page);
@@ -372,13 +399,14 @@ for (const path of paths.slice(1)) {
     const clean = await bandOf(page);
     expect(clean.lightest).toBeLessThanOrEqual(4);
 
-    await sweep(page);
-    await expect.poll(async () => (await bandOf(page)).lightest).toBeGreaterThan(30);
-    // It is darker than any text over it and has no bright edge.
-    expect((await bandOf(page)).lightest).toBeLessThanOrEqual(0x33);
+    await changeNow(page);
 
-    await page.waitForTimeout(trail.fade * 1000);
-    expect((await bandOf(page)).lightest).toBeLessThanOrEqual(clean.lightest + 2);
+    await sweep(page);
+    const { lighter } = await changeNow(page);
+    expect(Math.abs(lighter - videoShade)).toBeLessThanOrEqual(3);
+
+    await page.waitForTimeout(goneAfter * 1000);
+    expect(await bandOf(page)).toEqual(clean);
   });
 }
 
@@ -456,7 +484,7 @@ test('a card that cannot compute ink still shows the background', async ({ page 
   expect(await page.evaluate(() => window.trailDraws)).toBe(0);
 });
 
-test('a slow device gets a simple soft trail', async ({ page }) => {
+test('a slow device gets the same trail', async ({ page }) => {
   await page.addInitScript(() => {
     const work = () => {
       const end = performance.now() + 30;
@@ -465,14 +493,17 @@ test('a slow device gets a simple soft trail', async ({ page }) => {
     };
     requestAnimationFrame(work);
   });
+  await hideDots(page);
   await page.goto('/');
   await hideContent(page);
   await expect(canvasOf(page)).toHaveAttribute('data-quality', 'low', { timeout: 20_000 });
 
+  await changeNow(page);
   const { draws, atOnce } = await trailDuring(page, () => sweep(page));
   expect(draws).toBeGreaterThan(0);
-  expect(atOnce).toBeLessThanOrEqual(simpleDraws);
-  await expect.poll(async () => (await bandOf(page)).darkest).toBeLessThan(25);
+  // One small picture of the ink in a frame.
+  expect(atOnce).toBe(1);
+  expect((await changeNow(page)).darker).toBeGreaterThan(8);
 });
 
 test.describe('on a phone', () => {

@@ -97,8 +97,8 @@ export interface Sheet {
   dispose(): void;
 }
 
-/** `format` is one number in a cell or two. */
-export function createSheet(gl: WebGL2RenderingContext, format: 'R16F' | 'RG16F'): Sheet {
+/** A sheet with one number in a cell. */
+function createSheet(gl: WebGL2RenderingContext): Sheet {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -122,9 +122,8 @@ export function createSheet(gl: WebGL2RenderingContext, format: 'R16F' | 'RG16F'
     },
     resize(width, height) {
       size = { width, height };
-      const parts = format === 'R16F' ? gl.RED : gl.RG;
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl[format], width, height, 0, parts, gl.HALF_FLOAT, null);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, width, height, 0, gl.RED, gl.HALF_FLOAT, null);
     },
     clear() {
       gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
@@ -192,9 +191,9 @@ export interface SheetPair {
   dispose(): void;
 }
 
-export function createSheetPair(...options: Parameters<typeof createSheet>): SheetPair {
-  let current = createSheet(...options);
-  let next = createSheet(...options);
+export function createSheetPair(gl: WebGL2RenderingContext): SheetPair {
+  let current = createSheet(gl);
+  let next = createSheet(gl);
   return {
     get current() {
       return current;
