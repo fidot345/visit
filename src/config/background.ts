@@ -98,9 +98,9 @@ export const liquid = {
   /** How far the picture blurs, in pixels. */
   blur: 7,
   /** How far the edge of the trail bends the picture, in pixels. */
-  bend: 20,
+  bend: 13,
   /** For how many seconds of its way the water drags the picture along. */
-  drag: 0.08,
+  drag: 0.05,
   /** Seconds in which the effect gives way to a text that is being selected. */
   calm: 0.1,
 } as const;
