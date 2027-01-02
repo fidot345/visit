@@ -1,6 +1,7 @@
 import { trail } from '../config/background.ts';
 import { createBrush, fadeOver, type Step, type Stroke } from './brush.ts';
-import { createPass, createSheetPair, type Sheet } from './gl.ts';
+import { canDrawOnSheets, createPass, createSheetPair, type Sheet } from './gl.ts';
+import { createLiquid } from './liquid.ts';
 import type { Layer, Look, Scene } from './renderer.ts';
 import inkSource from './shaders/ink.frag?raw';
 import strokeSource from './shaders/stroke.frag?raw';
@@ -15,10 +16,11 @@ interface Ink {
   dispose(): void;
 }
 
-function createInk(gl: WebGL2RenderingContext, look: Look): Ink {
+function createInk(gl: WebGL2RenderingContext, look: Look, canBlur: boolean): Ink {
   const { inkCell, water: stir, currents, visible, rim } = trail;
   const ink = createSheetPair(gl, 'R16F');
   const water = createWater(gl);
+  const liquid = canBlur ? createLiquid(gl, look) : null;
   /** Size of the page that the sheets are made for. */
   let width = 0;
   let height = 0;
@@ -105,7 +107,7 @@ function createInk(gl: WebGL2RenderingContext, look: Look): Ink {
 
   return {
     draw(scene, { isFirst, stroke }) {
-      const { time, delta, hasWater, ratio } = scene;
+      const { time, delta, hasWater, ratio, page } = scene;
       resize(scene);
       if (isFirst) {
         ink.clear();
@@ -127,6 +129,10 @@ function createInk(gl: WebGL2RenderingContext, look: Look): Ink {
         paint(ink.current, stroke, trail.radius * blot, 1, 0);
       }
 
+      if (liquid && page) {
+        liquid.draw(scene, page, ink.current.texture, water.velocity);
+        return;
+      }
       trailPass.use([ink.current.texture]);
       gl.uniform2f(uniforms.u_size, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.uniform1f(uniforms.u_radius, trail.radius * ratio);
@@ -136,6 +142,7 @@ function createInk(gl: WebGL2RenderingContext, look: Look): Ink {
     },
     dispose() {
       for (const part of [ink, water, strokePass, inkPass, trailPass]) part.dispose();
+      liquid?.dispose();
     },
   };
 }
@@ -143,10 +150,10 @@ function createInk(gl: WebGL2RenderingContext, look: Look): Ink {
 /**
  * Black ink that follows the mouse and fades. While the mouse stands still and the ink is gone,
  * nothing is computed. Without a mouse or with animations turned off there is no trail at all.
+ * `canBlur` is whether the page may blur under the ink.
  */
-export function createInkTrail(gl: WebGL2RenderingContext, look: Look): Layer {
-  const canDraw =
-    gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float');
+export function createInkTrail(gl: WebGL2RenderingContext, look: Look, canBlur: boolean): Layer {
+  const canDraw = canDrawOnSheets(gl);
   let brush = createBrush();
   let ink: Ink | null = null;
 
@@ -159,7 +166,7 @@ export function createInkTrail(gl: WebGL2RenderingContext, look: Look): Layer {
       }
       if (!ink) {
         // Before the mouse moves for the first time: shaders take a while to get ready.
-        ink = createInk(gl, look);
+        ink = createInk(gl, look, canBlur);
         brush = createBrush();
       }
       const step = brush.update(scene.pointer, scene.delta);

@@ -35,6 +35,11 @@ async function openPage(page: Page, path: string): Promise<void> {
   await expect(canvasOf(page)).toHaveAttribute('data-quality', 'high');
 }
 
+/** On a project page the canvas first gets a copy of the page, which blurs under the mouse. */
+async function expectReady(page: Page, path: string): Promise<void> {
+  if (path !== '/') await expect(canvasOf(page)).toHaveClass(/background--over/);
+}
+
 /** Leaves only the background: photos and texts would be measured together with the ink. */
 async function hideContent(page: Page): Promise<void> {
   await page.addStyleTag({ content: 'main { visibility: hidden; }' });
@@ -170,6 +175,7 @@ for (const path of paths) {
     page,
   }) => {
     await openPage(page, path);
+    await expectReady(page, path);
     expect(await drawsDuring(page, 300)).toBe(0);
 
     const moving = await trailDuring(page, () => sweep(page));
@@ -188,8 +194,10 @@ for (const path of paths) {
 for (const path of paths) {
   test(`${path}: the trail begins under the cursor while it moves fast`, async ({ page }) => {
     await openPage(page, path);
+    await hideContent(page);
     // The live background has come in.
     await page.waitForTimeout(1500);
+    await expectReady(page, path);
     await watchHeads(page, 3 * trail.radius);
     await page.mouse.move(100, 500);
     await expect.poll(() => page.evaluate(() => window.trailHeads.length)).toBe(1);

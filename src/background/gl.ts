@@ -1,4 +1,5 @@
 import screenSource from './shaders/gradient.vert?raw';
+import inkAtSource from './shaders/ink-at.glsl?raw';
 
 function compile(gl: WebGL2RenderingContext, type: GLenum, source: string): WebGLShader {
   const shader = gl.createShader(type);
@@ -44,7 +45,9 @@ export function createPass<Name extends string>(
   textureNames: readonly string[],
   uniformNames: readonly Name[],
 ): Pass<Name> {
-  const program = createProgram(gl, screenSource, fragmentSource);
+  // Shaders cannot import anything by themselves.
+  const source = fragmentSource.replace('//include ink-at', () => inkAtSource);
+  const program = createProgram(gl, screenSource, source);
   gl.useProgram(program);
   textureNames.forEach((name, unit) => {
     gl.uniform1i(gl.getUniformLocation(program, name), unit);
@@ -76,6 +79,11 @@ export function createPass<Name extends string>(
     },
   };
 }
+
+/** Whether the graphics card can draw on sheets. Some old ones cannot. */
+export const canDrawOnSheets = (gl: WebGL2RenderingContext) =>
+  (gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float')) !==
+  null;
 
 /** A texture that shaders draw on and read from. Its numbers may be below 0 and above 1. */
 export interface Sheet {
@@ -122,6 +130,49 @@ export function createSheet(gl: WebGL2RenderingContext, format: 'R16F' | 'RG16F'
       gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
+    },
+    dispose() {
+      gl.deleteFramebuffer(framebuffer);
+      gl.deleteTexture(texture);
+    },
+  };
+}
+
+/** A picture in colours that can be read softer than it is. Its size does not change. */
+export interface Picture {
+  readonly texture: WebGLTexture;
+  readonly framebuffer: WebGLFramebuffer;
+  readonly width: number;
+  readonly height: number;
+  /** Makes every softer level from the one before it. They keep the old picture until then. */
+  soften(): void;
+  dispose(): void;
+}
+
+/** Levels of a picture: the last one is 16 times smaller, and no blur needs a softer one. */
+const pictureLevels = 5;
+
+export function createPicture(gl: WebGL2RenderingContext, width: number, height: number): Picture {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  const levels = Math.min(pictureLevels, Math.floor(Math.log2(Math.max(width, height))) + 1);
+  gl.texStorage2D(gl.TEXTURE_2D, levels, gl.RGBA8, width, height);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const framebuffer = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+
+  return {
+    texture,
+    framebuffer,
+    width,
+    height,
+    soften() {
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.generateMipmap(gl.TEXTURE_2D);
     },
     dispose() {
       gl.deleteFramebuffer(framebuffer);

@@ -27,7 +27,9 @@ export const valuesPerDot = 4;
 export interface Cloud {
   readonly values: Float32Array<ArrayBuffer>;
   /** Moves the dots on, writes the visible ones to `values` and returns how many there are. */
-  update(scene: Omit<Scene, 'ratio' | 'hasMouse' | 'hasWater'>): number;
+  update(
+    scene: Pick<Scene, 'width' | 'height' | 'time' | 'delta' | 'pointer' | 'dotShare' | 'isStill'>,
+  ): number;
 }
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;

@@ -17,3 +17,8 @@ body::before {
 .background {
   pointer-events: none;
 }
+
+/* The page blurs under the mouse: the canvas shows its copy and is transparent everywhere else. */
+.background--over {
+  z-index: 2;
+}

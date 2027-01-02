@@ -2,11 +2,12 @@
 export const qualityLevels = {
   /**
    * `resolution` is the share of the screen pixels, `dots` is the share of all the dots, `hasWater` is
-   * whether the ink behind the mouse flows. Without it the ink is a simple soft trail.
+   * whether the ink behind the mouse flows. Without it the ink is a simple soft trail. `hasLiquid` is
+   * whether photos and texts of the project pages blur under it.
    */
-  high: { resolution: 1, dots: 1, hasWater: true },
-  medium: { resolution: 0.75, dots: 0.6, hasWater: true },
-  low: { resolution: 0.5, dots: 0.35, hasWater: false },
+  high: { resolution: 1, dots: 1, hasWater: true, hasLiquid: true },
+  medium: { resolution: 0.75, dots: 0.6, hasWater: true, hasLiquid: true },
+  low: { resolution: 0.5, dots: 0.35, hasWater: false, hasLiquid: false },
 } as const;
 
 /** Screens with more pixels than this per CSS pixel get no sharper picture. */
