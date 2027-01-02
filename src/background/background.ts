@@ -26,10 +26,15 @@ function readLook(element: HTMLElement): Look {
 /**
  * Puts the live background over the CSS gradient. Without WebGL nothing happens and the gradient
  * stays. The canvas lives as long as the page. The returned function removes it.
+ * `parts` are the elements that blur under the mouse. For them the canvas lies over the page.
  */
-export function startBackground(): () => void {
+export function startBackground(parts: readonly HTMLElement[]): () => void {
   const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
+  const gl = canvas.getContext('webgl2', {
+    alpha: parts.length > 0,
+    antialias: false,
+    depth: false,
+  });
   if (!gl) return () => undefined;
 
   canvas.className = 'background';
@@ -45,7 +50,7 @@ export function startBackground(): () => void {
   const listeners = new AbortController();
   const { signal } = listeners;
 
-  let renderer = createRenderer(gl, look);
+  let renderer = createRenderer(gl, look, parts);
   let size = { width: 0, height: 0 };
   let pointer: Point | null = null;
   let time = 0;
@@ -58,18 +63,22 @@ export function startBackground(): () => void {
   const draw = (moment: Moment) => {
     time = moment.time;
     const level = pickLevel(moment.delta);
-    const { resolution, dots, hasWater } = qualityLevels[level];
+    const { resolution, dots, hasWater, hasLiquid } = qualityLevels[level];
+    const pixelRatio = Math.min(maxPixelRatio, window.devicePixelRatio);
     canvas.dataset.quality = level;
-    renderer.draw({
+    const isOver = renderer.draw({
       ...moment,
       ...size,
-      ratio: Math.min(maxPixelRatio, window.devicePixelRatio) * resolution,
+      pixelRatio,
+      ratio: pixelRatio * resolution,
       pointer,
       hasMouse,
       dotShare: dots,
       hasWater,
+      hasLiquid,
       isStill,
     });
+    canvas.classList.toggle('background--over', isOver);
   };
 
   /** Draws at once, so a resized canvas is never seen empty, and moves on if motion is allowed. */
@@ -126,7 +135,7 @@ export function startBackground(): () => void {
   canvas.addEventListener(
     'webglcontextrestored',
     () => {
-      renderer = createRenderer(gl, look);
+      renderer = createRenderer(gl, look, parts);
       canvas.hidden = false;
       refresh();
     },

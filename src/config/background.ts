@@ -87,3 +87,20 @@ export const trail = {
   inkCell: 4,
   waterCell: 10,
 } as const;
+
+/**
+ * Photos and texts of the project pages under a fresh trail: they blur and bend like in water.
+ * Softer: change `blur`. Livelier: `bend` and `drag`. Longer: lower `fresh`.
+ */
+export const liquid = {
+  /** Ink thinner than `from` does nothing to the page, and from `to` the effect is at its most. */
+  fresh: { from: 0.25, to: 0.8 },
+  /** How far the picture blurs, in pixels. */
+  blur: 7,
+  /** How far the edge of the trail bends the picture, in pixels. */
+  bend: 13,
+  /** For how many seconds of its way the water drags the picture along. */
+  drag: 0.05,
+  /** Seconds in which the effect gives way to a text that is being selected. */
+  calm: 0.1,
+} as const;

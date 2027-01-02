@@ -14,7 +14,13 @@ export function createGradient(gl: WebGL2RenderingContext, look: Look): Layer {
   gl.uniform3f(gl.getUniformLocation(program, 'u_corner'), ...look.corner);
 
   return {
-    draw() {
+    draw({ page }) {
+      if (page) {
+        // The canvas lies over the page, and the page has the same colours under its content.
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        return;
+      }
       gl.useProgram(program);
       gl.uniform2f(sizeUniform, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.disable(gl.BLEND);
