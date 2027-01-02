@@ -1,7 +1,20 @@
-/* On a phone everything goes one under another, and the link to the live website stays in sight. */
+/*
+ * On a phone everything goes one under another. Close stays in sight together with the whole header:
+ * texts and photos pass under it. At the top of the page the header is as high as on the home page.
+ */
+.project-page .header {
+  position: sticky;
+  top: calc(var(--project-header-gap) - var(--page-gutter));
+  z-index: 1;
+  padding-bottom: var(--project-header-gap);
+  background: var(--color-bg-middle);
+}
+
+/* The link to the live website stays in sight too, at the bottom. */
 .project {
   display: grid;
   gap: var(--project-gap);
+  padding-top: calc(var(--page-gutter) - var(--project-header-gap));
   padding-inline: var(--page-gutter);
 }
 
@@ -79,14 +92,14 @@
 /* The bar with the button covers neither the last link nor its focus ring. */
 .gallery {
   display: grid;
-  gap: var(--page-gutter);
+  gap: var(--project-photo-gap);
   align-content: start;
   padding-bottom: calc(var(--project-bar) + var(--page-gutter) / 2);
 }
 
 /* Keeps the place of a photo and cuts its corners. */
 .gallery__place {
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   background: var(--color-cover);
   border-radius: var(--card-radius);
@@ -115,21 +128,38 @@
   text-underline-offset: 9px;
 }
 
-/* Photos on the left, information on the right. */
+/* Photos on the left half of the screen, information on the right one. */
 @media (width >= 1024px) {
+  /* Nothing passes under Close here, so it needs no bar: the rest of the header leaves with the page. */
+  .project-page .header {
+    position: static;
+    padding-bottom: var(--page-gutter);
+    background: none;
+  }
+
+  .project-page .header__nav {
+    position: fixed;
+    top: var(--page-gutter);
+    right: var(--page-gutter);
+    z-index: 1;
+  }
+
   .project {
     /* Whole pixels only: between them the strokes of the pixel font get thicker. */
     grid-template-columns: round(down, var(--project-photos), 1px) 1fr;
-    column-gap: var(--page-gutter);
+    column-gap: 0;
+    padding: 0;
   }
 
   .project__title {
     grid-column: 1 / -1;
+    padding-inline: var(--page-gutter);
   }
 
   .gallery {
     grid-row: 2;
     padding-bottom: calc(var(--page-gutter) / 2);
+    margin-left: var(--project-photo-gap);
   }
 
   /*
@@ -148,6 +178,7 @@
     gap: var(--project-gap);
     align-self: start;
     max-height: calc(100svh - var(--top) - 2 * var(--focus-ring));
+    padding-inline: var(--page-gutter);
   }
 
   .info__text {

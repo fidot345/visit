@@ -18,6 +18,28 @@ async function drawsDuring(page: Page, wait: number): Promise<number> {
   return (await drawCallsOf(page)) - before;
 }
 
+/** The usual shade of a part of the screen, from 0 to 255, and how many of its pixels are bright dots. */
+async function shadesOf(
+  page: Page,
+  clip: { x: number; y: number; width: number; height: number },
+): Promise<{ usual: number; dots: number }> {
+  const picture = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(
+    async ({ picture, width, height }) => {
+      const bytes = Uint8Array.from(atob(picture), (char) => char.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const context = new OffscreenCanvas(width, height).getContext('2d');
+      if (!context) throw new Error('No 2D context');
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, width, height);
+      const red = data.filter((_, index) => index % 4 === 0).sort();
+      const usual = red[red.length / 2] ?? 0;
+      return { usual, dots: red.filter((value) => value > usual + 40).length };
+    },
+    { picture, width: clip.width, height: clip.height },
+  );
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.drawCalls = 0;
@@ -43,6 +65,48 @@ for (const path of paths) {
     await expect(canvas).toHaveAttribute('aria-hidden', 'true');
     expect(await canvas.boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 720 });
     await expect.poll(() => drawsDuring(page, 200)).toBeGreaterThan(0);
+  });
+}
+
+for (const { path, centre, corner } of [
+  { path: '/', centre: 0x45, corner: 0x16 },
+  { path: '/work/vanta-cruiser', centre: 0, corner: 0 },
+  { path: '/work/tannrieder', centre: 0, corner: 0 },
+]) {
+  test(`${path}: the background is ${centre === 0 ? 'black' : 'grey as before'} and has dots`, async ({
+    page,
+  }) => {
+    // The picture stands still, so it is the same every time.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(path);
+    await expect(canvasOf(page)).toBeVisible();
+    await expect.poll(() => drawCallsOf(page)).toBeGreaterThan(0);
+
+    // On a project page this is the part without photos: the dots are seen next to them.
+    const beside = await shadesOf(page, { x: 640, y: 560, width: 640, height: 160 });
+    expect(beside.dots).toBeGreaterThan(100);
+
+    await page.addStyleTag({ content: 'header, main { visibility: hidden; }' });
+    const light = await shadesOf(page, { x: 438, y: 170, width: 20, height: 20 });
+    expect(Math.abs(light.usual - centre)).toBeLessThanOrEqual(2);
+    const dark = await shadesOf(page, { x: 1260, y: 700, width: 20, height: 20 });
+    expect(Math.abs(dark.usual - corner)).toBeLessThanOrEqual(2);
+  });
+}
+
+for (const path of paths.slice(1)) {
+  test(`${path} is black without WebGL too`, async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.goto(path);
+
+    await expect(canvasOf(page)).toHaveCount(0);
+    const colors = await page.evaluate(() => [
+      getComputedStyle(document.documentElement).backgroundColor,
+      ...(getComputedStyle(document.body, '::before').backgroundImage.match(/rgb\([^)]+\)/g) ?? []),
+    ]);
+    expect(colors).toEqual(Array.from({ length: 4 }, () => 'rgb(0, 0, 0)'));
   });
 }
 

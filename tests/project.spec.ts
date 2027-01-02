@@ -39,6 +39,7 @@ const computers = [
   { width: 1920, height: 1080 },
   { width: 1920, height: 700 },
   { width: 1800, height: 900 },
+  { width: 1500, height: 900 },
   { width: 1440, height: 900 },
   { width: 1440, height: 700 },
   { width: 1366, height: 768 },
@@ -55,6 +56,12 @@ const phones = [
   { width: 1023, height: 768 },
 ];
 
+/** From section 9.1 of docs/BRIEF.md. The black background changes none of them. */
+const white = 'rgb(236, 236, 236)';
+const grey = 'rgb(180, 180, 180)';
+const black = 'rgb(11, 11, 11)';
+
+const closeLink = (page: Page) => page.getByRole('link', { name: 'Close', exact: true });
 const visitLink = (page: Page) => page.getByRole('link', { name: 'Visit site', exact: true });
 const nextLink = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
 
@@ -69,6 +76,25 @@ async function boxOf(locator: Locator) {
   if (!box) throw new Error('The element is not on the page');
   const { x, y, width, height } = box;
   return { left: x, top: y, right: x + width, bottom: y + height, width, height };
+}
+
+/** Nothing lies over the middle of the element, so it is seen and gets the click. */
+const isOnTop = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  });
+
+async function expectCloseInSight(page: Page) {
+  await expect(closeLink(page)).toBeInViewport({ ratio: 1 });
+  expect(await isOnTop(closeLink(page))).toBe(true);
+}
+
+/** Free space between every two photos, from top to bottom. */
+async function gapsOf(page: Page) {
+  const places = await page.locator('.gallery__place').all();
+  const boxes = await Promise.all(places.map(boxOf));
+  return boxes.slice(1).map(({ top }, index) => top - (boxes[index]?.bottom ?? NaN));
 }
 
 /** Runs the check at the top of the page, in the middle and at the very end, then back at the top. */
@@ -117,7 +143,7 @@ for (const { name, path, site, description, details, hasNote, next } of projects
       await expect(page).toHaveURL(path);
     });
 
-    test('the cover is uncut and five grey 4:3 places follow it', async ({ page }) => {
+    test('the cover is uncut and five grey 16:9 places follow it', async ({ page }) => {
       await open(page, path, { width: 1366, height: 768 });
 
       const photo = page.locator('.gallery').getByRole('img');
@@ -142,7 +168,7 @@ for (const { name, path, site, description, details, hasNote, next } of projects
       let above = -Infinity;
       for (const [index, place] of places.entries()) {
         const { width, height, top, bottom } = await boxOf(place);
-        expect(width / height).toBeCloseTo(index === 0 ? natural : 4 / 3, 2);
+        expect(width / height).toBeCloseTo(index === 0 ? natural : 16 / 9, 2);
         expect(top).toBeGreaterThan(above);
         above = bottom;
         if (index === 0) continue;
@@ -185,6 +211,27 @@ for (const { name, path, site, description, details, hasNote, next } of projects
       });
     }
 
+    for (const size of [
+      { width: 1366, height: 768 },
+      { width: 360, height: 740 },
+    ]) {
+      test(`the texts and Visit site keep their colours at ${size.width.toString()} px`, async ({
+        page,
+      }) => {
+        await open(page, path, size);
+
+        for (const text of ['.header__name', '.project__title', '.info__description']) {
+          await expect(page.locator(text)).toHaveCSS('color', white);
+        }
+        await expect(closeLink(page)).toHaveCSS('color', white);
+        await expect(nextLink(page, next.name)).toHaveCSS('color', white);
+        await expect(page.locator('.info__detail dt').first()).toHaveCSS('color', grey);
+        await expect(page.locator('.info__detail dd').first()).toHaveCSS('color', white);
+        await expect(visitLink(page)).toHaveCSS('background-color', white);
+        await expect(visitLink(page)).toHaveCSS('color', black);
+      });
+    }
+
     for (const size of computers) {
       test(`photos scroll on the left, the right block stands still at ${size.width.toString()}×${size.height.toString()}`, async ({
         page,
@@ -196,12 +243,14 @@ for (const { name, path, site, description, details, hasNote, next } of projects
         const block = page.locator('.info');
         const start = await boxOf(block);
 
-        const content = title.right - title.left;
-        expect(Math.abs(gallery.width / content - 0.65)).toBeLessThan(0.01);
-        expect(gallery.left).toBe(title.left);
-        expect(start.left).toBeGreaterThan(gallery.right);
-        expect(start.right).toBe(title.right);
-        expect(start.left % 1).toBe(0);
+        // The photos go from a narrow gap at the left to the middle, the block takes the other half.
+        const gap = gallery.left;
+        expect(Math.abs(gap / size.width - 0.01)).toBeLessThan(0.001);
+        if (size.width === 1920) expect(gap).toBe(18);
+        expect(gallery.right).toBe(size.width / 2 - ((size.width / 2) % 1));
+        for (const between of await gapsOf(page)) expect(between).toBeCloseTo(gap, 1);
+        expect(start.left).toBe(gallery.right);
+        expect(start.right).toBe(size.width);
         expect(gallery.top).toBeGreaterThan(title.bottom);
         expect(start.top).toBe(gallery.top);
 
@@ -211,10 +260,21 @@ for (const { name, path, site, description, details, hasNote, next } of projects
         expect(await text.evaluate((e) => e.scrollHeight - e.clientHeight)).toBe(0);
         await expect(page.getByText(note)).toBeHidden();
 
+        // The title goes up past Close and not under it.
+        const close = await boxOf(closeLink(page));
+        const words = await page.getByRole('heading', { level: 1 }).evaluate((heading) => {
+          const range = document.createRange();
+          range.selectNodeContents(heading);
+          return range.getBoundingClientRect().right;
+        });
+        expect(words).toBeLessThan(close.left);
+
         await atEveryScroll(page, async () => {
           expect(await boxOf(block)).toEqual(start);
           await expect(block).toBeInViewport({ ratio: 1 });
           await expect(visitLink(page)).toBeInViewport({ ratio: 1 });
+          expect(await boxOf(closeLink(page))).toEqual(close);
+          await expectCloseInSight(page);
         });
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
       });
@@ -243,12 +303,17 @@ for (const { name, path, site, description, details, hasNote, next } of projects
           expect(right).toBe(title.right);
         }
 
+        // As small as on a computer, but never below 9 px.
+        const gap = Math.max(9, Math.round(0.009375 * size.width));
+        for (const between of await gapsOf(page)) expect(between).toBeCloseTo(gap, 1);
+
         const bar = page.locator('.info__visit');
         const start = await boxOf(bar);
         expect(start.bottom).toBe(size.height);
         await atEveryScroll(page, async () => {
           expect(await boxOf(bar)).toEqual(start);
           await expect(visitLink(page)).toBeInViewport({ ratio: 1 });
+          await expectCloseInSight(page);
         });
 
         await expect(page.getByText(note)).toHaveCount(hasNote ? 1 : 0);

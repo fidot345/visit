@@ -132,7 +132,7 @@ for (const path of paths) {
 }
 
 test('the ink is black with a light edge and leaves nothing behind', async ({ page }) => {
-  await openPage(page, '/work/vanta-cruiser');
+  await openPage(page, '/');
   await hideContent(page);
   // The live background has come in.
   await page.waitForTimeout(1500);
@@ -147,6 +147,27 @@ test('the ink is black with a light edge and leaves nothing behind', async ({ pa
   expect(Math.abs(after.darkest - clean.darkest)).toBeLessThanOrEqual(2);
   expect(Math.abs(after.lightest - clean.lightest)).toBeLessThanOrEqual(2);
 });
+
+for (const path of paths.slice(1)) {
+  test(`${path}: on black the trail is a dark grey haze and leaves nothing behind`, async ({
+    page,
+  }) => {
+    await openPage(page, path);
+    await hideContent(page);
+    await page.waitForTimeout(1500);
+    // Black, apart from the noise of the gradient and the soft sides of the dots.
+    const clean = await bandOf(page);
+    expect(clean.lightest).toBeLessThanOrEqual(4);
+
+    await sweep(page);
+    await expect.poll(async () => (await bandOf(page)).lightest).toBeGreaterThan(30);
+    // It is darker than any text over it and has no bright edge.
+    expect((await bandOf(page)).lightest).toBeLessThanOrEqual(0x33);
+
+    await page.waitForTimeout(trail.fade * 1000);
+    expect((await bandOf(page)).lightest).toBeLessThanOrEqual(clean.lightest + 2);
+  });
+}
 
 test('the menu and the widgets are clickable through the ink', async ({ page }) => {
   /** Clicks where the cursor is, like a person: whatever lies on top gets the click. */
@@ -231,7 +252,7 @@ test('a slow device gets a simple soft trail', async ({ page }) => {
     };
     requestAnimationFrame(work);
   });
-  await page.goto('/work/vanta-cruiser');
+  await page.goto('/');
   await hideContent(page);
   await expect(canvasOf(page)).toHaveAttribute('data-quality', 'low', { timeout: 20_000 });
 
