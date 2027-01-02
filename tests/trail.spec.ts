@@ -11,7 +11,18 @@ declare global {
     trailSheets: number;
     /** What the trail looked like in every frame in which the cursor was in a new place. */
     trailHeads: Head[];
+    /** Compares the background with what it was when this was called for the first time. */
+    trailChange: () => Change;
   }
+}
+
+/** How the trail has changed the background, which has no dots here. */
+interface Change {
+  /** The most that a pixel has got darker and lighter, from 0 to 255. */
+  readonly darker: number;
+  readonly lighter: number;
+  /** Pixels that have changed by at least a half of the most. */
+  readonly area: number;
 }
 
 /** How much the picture has changed since there was no ink, from 0 to 255. */
@@ -24,6 +35,8 @@ interface Head {
 const paths = ['/', '/work/vanta-cruiser', '/work/tannrieder'];
 /** The ink itself and the new stroke. The water takes many more. */
 const simpleDraws = 2;
+/** Seconds after the mouse has stopped in which every sign of the trail has to be gone. */
+const goneAfter = 1.8;
 /** Across the middle of the screen at 1280×720. */
 const from = { x: 500, y: 500 };
 const to = { x: 1100, y: 560 };
@@ -133,6 +146,55 @@ const watchHeads = (page: Page, ahead: number) =>
     requestAnimationFrame(look);
   }, ahead);
 
+/** The dots float by themselves, so without them the same background is the same in every pixel. */
+const hideDots = (page: Page) =>
+  page.addInitScript(() => {
+    const context = WebGL2RenderingContext.prototype;
+    const draw = Reflect.get(context, 'drawArrays');
+    context.drawArrays = function (...call) {
+      if (call[0] !== this.POINTS) draw.apply(this, call);
+    };
+
+    let clean: Uint8Array | null = null;
+    window.trailChange = () => {
+      const canvas = document.querySelector<HTMLCanvasElement>('canvas.background');
+      const gl = canvas?.getContext('webgl2');
+      if (!gl) throw new Error('No WebGL');
+      const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+      const pixels = new Uint8Array(4 * width * height);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      clean ??= pixels;
+      // Everything is grey, so one colour is enough.
+      const counts = new Map<number, number>();
+      for (let index = 0; index < pixels.length; index += 4) {
+        const change = (pixels[index] ?? 0) - (clean[index] ?? 0);
+        if (change !== 0) counts.set(change, (counts.get(change) ?? 0) + 1);
+      }
+      const changes = [...counts.keys()];
+      const darker = Math.max(0, ...changes.map((change) => -change));
+      const lighter = Math.max(0, ...changes);
+      const half = Math.max(darker, lighter) / 2;
+      const area = [...counts].reduce(
+        (sum, [change, count]) => (Math.abs(change) >= half ? sum + count : sum),
+        0,
+      );
+      return { darker, lighter, area };
+    };
+  });
+
+/** Can be read only in the frame in which the background is drawn. */
+const changeNow = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<Change>((done) => {
+        // The page has asked for this frame earlier, so the background is already drawn.
+        requestAnimationFrame(() => {
+          done(window.trailChange());
+        });
+      }),
+  );
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.trailDraws = 0;
@@ -215,7 +277,73 @@ for (const path of paths) {
   });
 }
 
+for (const path of paths) {
+  test(`${path}: soon after the mouse has stopped the page is the same as before`, async ({
+    page,
+  }) => {
+    await hideDots(page);
+    await openPage(page, path);
+    // The live background has come in.
+    await page.waitForTimeout(1500);
+    await expectReady(page, path);
+    const before = await page.screenshot();
+    await changeNow(page);
+
+    await sweep(page);
+    const { darker, lighter } = await changeNow(page);
+    expect(Math.max(darker, lighter)).toBeGreaterThan(20);
+
+    await page.waitForTimeout(goneAfter * 1000);
+    expect(await changeNow(page)).toEqual({ darker: 0, lighter: 0, area: 0 });
+    expect((await page.screenshot()).equals(before)).toBe(true);
+  });
+
+  test(`${path}: the trail is thin`, async ({ page }) => {
+    await hideDots(page);
+    await openPage(page, path);
+    await hideContent(page);
+    await page.waitForTimeout(1500);
+    await expectReady(page, path);
+    await changeNow(page);
+
+    await sweep(page);
+    const { area } = await changeNow(page);
+    // The mean width of its dense part in pixels. It was from 125 to 165 when the radius was 50.
+    const width = area / Math.hypot(to.x - from.x, to.y - from.y);
+    expect(width).toBeGreaterThan(40);
+    expect(width).toBeLessThan(85);
+  });
+}
+
+test('the light edge does not outlive the ink', async ({ page }) => {
+  await hideDots(page);
+  await openPage(page, '/');
+  await hideContent(page);
+  await page.waitForTimeout(1500);
+  await changeNow(page);
+
+  await sweep(page);
+  const fresh = await changeNow(page);
+  expect(fresh.lighter).toBeGreaterThan(8);
+
+  const looks: Change[] = [];
+  await expect
+    .poll(
+      async () => {
+        const look = await changeNow(page);
+        looks.push(look);
+        return look.darker + look.lighter;
+      },
+      { intervals: [50], timeout: trail.fade * 2000 },
+    )
+    .toBe(0);
+  const fading = looks.filter(({ darker, lighter }) => darker < 15 && darker + lighter > 0);
+  expect(fading.length).toBeGreaterThan(3);
+  for (const { darker, lighter } of fading) expect(lighter).toBeLessThanOrEqual(0.5 * darker + 1);
+});
+
 test('the ink is black with a light edge and leaves nothing behind', async ({ page }) => {
+  await hideDots(page);
   await openPage(page, '/');
   await hideContent(page);
   // The live background has come in.
@@ -236,10 +364,11 @@ for (const path of paths.slice(1)) {
   test(`${path}: on black the trail is a dark grey haze and leaves nothing behind`, async ({
     page,
   }) => {
+    await hideDots(page);
     await openPage(page, path);
     await hideContent(page);
     await page.waitForTimeout(1500);
-    // Black, apart from the noise of the gradient and the soft sides of the dots.
+    // Black, apart from the noise of the gradient.
     const clean = await bandOf(page);
     expect(clean.lightest).toBeLessThanOrEqual(4);
 

@@ -39,18 +39,19 @@ export const cloud = {
 
 /**
  * Black ink that follows the mouse between the gradient and the dots.
- * Larger: change `radius`. Longer: `fade`. Brighter edge: `rim`. Livelier: `push` and `fastest`.
+ * Larger: change `radius`, and in the same way `spread` (as its square), the speeds of the water and
+ * `water.radius`. Longer: `fade`. Brighter edge: `rim`. Livelier: `push` and `fastest`.
  */
 export const trail = {
   /** Pixels from the middle of a fresh stroke to where it is noticeably weaker. */
-  radius: 50,
+  radius: 25,
   /** A stroke is a row of blots: by how much of the radius they differ, and how long they are. */
   uneven: 0.45,
   unevenLength: 48,
-  /** Seconds in which ink disappears without a rest. The eye sees it for about half of them. */
-  fade: 3,
+  /** Seconds in which ink disappears without a rest. Nothing is seen after about 1.6 of them. */
+  fade: 2.3,
   /** How it does so: near 0 evenly, larger is faster at first and softer at the end. */
-  fadeBend: 2.6,
+  fadeBend: 1.5,
   /** How much ink a stroke leaves: 1 is a grey line, from 3 it is black at once. */
   flow: 3,
   /** How black the ink is at its thickest, from 0 to 1. */
@@ -59,25 +60,26 @@ export const trail = {
   visible: { from: 0.04, to: 0.62 },
   /**
    * Light along the edge of the ink. It comes from the upper left: `shade` is how much of it gets to
-   * the other side. Ink from `from` to `to` counts as the edge, the light is strongest at `peak`.
+   * the other side. Ink from `from` to `to` counts as the edge, the light is strongest at `peak`. It
+   * fades together with the ink next to it, so a spot that is almost gone has no outline.
    */
   rim: { brightness: 0.13, shade: 0.35, from: 0.01, peak: 0.09, to: 0.4 },
   /** A move of the cursor shorter than this many pixels leaves no ink until it adds up to more. */
   shortest: 0.5,
   /** How fast ink spreads in still water, in square pixels per second. */
-  spread: 600,
+  spread: 150,
   /** Slow currents that draw the edge of the ink into tongues: their size in pixels and speed. */
-  currents: { size: 48, speed: 42 },
+  currents: { size: 48, speed: 21 },
   /** The water under the ink. The low level of quality has none, so its ink stays where it is. */
   water: {
     /** Share of the speed of the cursor that the water takes over, and the limit in pixels a second. */
-    push: 0.22,
-    fastest: 260,
+    push: 0.11,
+    fastest: 130,
     /** How strongly it is pushed aside, as a share of the push ahead, and how often. */
     sway: 1.3,
     swayLength: 55,
     /** How wide the cursor stirs the water, in pixels. */
-    radius: 60,
+    radius: 30,
     /** Seconds in which the water loses most of its speed. */
     slowdown: 0.8,
     /** Rounds in which the water finds its way around itself. More is more exact and slower. */
@@ -100,7 +102,7 @@ export const liquid = {
   /** How far the edge of the trail bends the picture, in pixels. */
   bend: 13,
   /** For how many seconds of its way the water drags the picture along. */
-  drag: 0.05,
+  drag: 0.1,
   /** Seconds in which the effect gives way to a text that is being selected. */
   calm: 0.1,
 } as const;

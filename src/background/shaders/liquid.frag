@@ -51,7 +51,9 @@ void main() {
 
   // The haze lies under the photos and the texts, and they have sharp edges where the ink is old.
   float cover = u_darkness * smoothstep(u_visible.x, u_visible.y, ink);
-  vec4 haze = vec4(u_color, 1.0) * cover;
+  // On black every step of a fading haze is seen as a line. The noise hides the steps.
+  float noise = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) - 0.5;
+  vec4 haze = vec4(u_color, 1.0) * cover + noise / 255.0;
   color = haze * (1.0 - textureLod(u_page, place, 0.0).a);
 
   float wet = u_strength * smoothstep(u_fresh.x, u_fresh.y, ink);

@@ -17,6 +17,8 @@ out vec4 color;
 
 // Where the light comes from, as in the gradient: from above and from the left.
 const vec2 LIGHT = vec2(-0.6, 0.8);
+// From the edge of a stroke to its dark middle, in its radii.
+const float INWARD = 1.5;
 
 //include ink-at
 
@@ -34,5 +36,8 @@ void main() {
   float shine = min(1.0, 1.5 * slope) * mix(u_rimShade, 1.0, lit);
   float edge = smoothstep(u_rimEdge.x, u_rimEdge.y, ink) * (1.0 - smoothstep(u_rimEdge.y, u_rimEdge.z, ink));
   if (ink <= u_rimEdge.x) discard;
+  // The edge is as light as the ink next to it is dark. Otherwise a fading spot leaves its outline.
+  vec2 middle = place + INWARD * u_radius * rise / (max(slope, 0.001) * u_size);
+  shine *= smoothstep(u_visible.x, u_visible.y, textureLod(u_ink, middle, 0.0).x);
   color = vec4(u_color * cover + u_rimColor * edge * shine, cover);
 }
