@@ -62,10 +62,8 @@ export const trail = {
    * the other side. Ink from `from` to `to` counts as the edge, the light is strongest at `peak`.
    */
   rim: { brightness: 0.13, shade: 0.35, from: 0.01, peak: 0.09, to: 0.4 },
-  /** Seconds by which the ink trails the cursor. It comes to rest in 8 to 12 times as long. */
-  smoothing: 0.07,
-  /** Closer to the cursor than this many pixels the ink has caught up with it. */
-  settled: 0.5,
+  /** A move of the cursor shorter than this many pixels leaves no ink until it adds up to more. */
+  shortest: 0.5,
   /** How fast ink spreads in still water, in square pixels per second. */
   spread: 600,
   /** Slow currents that draw the edge of the ink into tongues: their size in pixels and speed. */

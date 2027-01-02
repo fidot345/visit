@@ -56,8 +56,8 @@ describe('the computing', () => {
     expect((stop - last) / 60).toBeCloseTo(trail.fade, 1);
     // Once stopped, it stays so.
     expect(after.slice(stop).every((step) => step === null)).toBe(true);
-    // The ink catches up with the cursor soon and does not creep to it for seconds.
-    expect(last / 60).toBeLessThan(12 * trail.smoothing);
+    // The ink stops together with the mouse and does not creep after it.
+    expect(last).toBe(-1);
   });
 
   it('stops after the mouse has left the page too', () => {
@@ -82,20 +82,32 @@ describe('the computing', () => {
 });
 
 describe('the path', () => {
-  it('trails the cursor, comes to it softly and never runs past it', () => {
+  it.each([0.1, 0.3, 1])('ends under the cursor in every frame of a sweep of %f s', (seconds) => {
+    const frames = Math.round(seconds * 60);
+    const ends = strokesOf(sweep(createBrush(), seconds)).map(({ to }) => to);
+    expect(ends).toHaveLength(frames);
+    ends.forEach((to, index) => {
+      const share = (index + 1) / frames;
+      expect(to.x).toBeCloseTo(start.x + (end.x - start.x) * share, 6);
+      expect(to.y).toBeCloseTo(start.y + (end.y - start.y) * share, 6);
+    });
+  });
+
+  it('gets to the cursor in one frame, however far it has jumped', () => {
     const brush = createBrush();
     brush.update(start, 1 / 60);
-    const strokes = strokesOf(wait(brush, end, 3));
-    const lengths = strokes.map(({ from, to }) => Math.hypot(to.x - from.x, to.y - from.y));
+    expect(brush.update(end, 1 / 60)?.stroke).toMatchObject({ from: start, to: end });
+    expect(brush.update(end, 1 / 60)?.stroke).toBeNull();
+  });
 
-    const xs = strokes.map(({ to }) => to.x);
-    expect(xs).toEqual([...xs].sort((a, b) => a - b));
-    expect(Math.max(...xs)).toBeLessThanOrEqual(end.x);
-    expect(end.x - (xs.at(-1) ?? 0)).toBeLessThan(1);
-
-    const fastest = lengths.indexOf(Math.max(...lengths));
-    expect(fastest).toBeGreaterThan(0);
-    expect(lengths.at(-1)).toBeLessThan(1);
+  it('does not lose a very slow move', () => {
+    const brush = createBrush();
+    brush.update(start, 1 / 60);
+    const steps = Array.from({ length: 100 }, (_, index) =>
+      brush.update({ x: start.x + (index + 1) / 10, y: start.y }, 1 / 60),
+    );
+    const last = strokesOf(steps).at(-1);
+    expect(start.x + 10 - (last?.to.x ?? 0)).toBeLessThan(trail.shortest);
   });
 
   it('has no gaps', () => {
@@ -107,11 +119,7 @@ describe('the path', () => {
   });
 
   it('is the same at any frame rate', () => {
-    const [slow, fast] = [30, 144].map((fps) => {
-      const brush = createBrush();
-      brush.update(start, 1 / fps);
-      return strokesOf(wait(brush, end, 0.5, fps)).at(-1);
-    });
+    const [slow, fast] = [30, 144].map((fps) => strokesOf(sweep(createBrush(), 0.5, fps)).at(-1));
     if (!slow || !fast) throw new Error('No strokes');
     expect(slow.to.x).toBeCloseTo(fast.to.x, 3);
     expect(slow.to.y).toBeCloseTo(fast.to.y, 3);
