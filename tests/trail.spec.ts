@@ -9,7 +9,16 @@ declare global {
     trailDrawsAtOnce: number;
     /** Places in the memory of the graphics card that the trail has taken. */
     trailSheets: number;
+    /** What the trail looked like in every frame in which the cursor was in a new place. */
+    trailHeads: Head[];
   }
+}
+
+/** How much the picture has changed since there was no ink, from 0 to 255. */
+interface Head {
+  readonly x: number;
+  readonly underCursor: number;
+  readonly aheadOfCursor: number;
 }
 
 const paths = ['/', '/work/vanta-cruiser', '/work/tannrieder'];
@@ -74,6 +83,51 @@ async function bandOf(page: Page) {
   );
 }
 
+/**
+ * Looks at the background in every frame right after it has been drawn: a screenshot takes longer, and
+ * the cursor would wait for the ink. `ahead` is how far before the cursor there should be no ink yet.
+ */
+const watchHeads = (page: Page, ahead: number) =>
+  page.evaluate((ahead) => {
+    const gl = document.querySelector<HTMLCanvasElement>('canvas.background')?.getContext('webgl2');
+    if (!gl) throw new Error('No WebGL');
+    const size = 9;
+    const pixels = new Uint8Array(4 * size * size);
+    const shadeAt = (x: number, y: number) => {
+      const ratio = gl.drawingBufferWidth / innerWidth;
+      const left = Math.round(x * ratio - size / 2);
+      const bottom = Math.round((innerHeight - y) * ratio - size / 2);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.readPixels(left, bottom, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      // The median does not see the dots.
+      const shades = pixels.filter((_, index) => index % 4 === 0).sort();
+      return shades[Math.floor(shades.length / 2)] ?? 0;
+    };
+
+    let cursor: { x: number; y: number } | null = null;
+    addEventListener('pointermove', ({ clientX: x, clientY: y }) => (cursor = { x, y }));
+    const clean = new Map<number, number>();
+    window.trailHeads = [];
+    const look = () => {
+      // The page has asked for this frame earlier, so the background is already drawn.
+      requestAnimationFrame(look);
+      if (!cursor) return;
+      const { x, y } = cursor;
+      if (clean.size === 0) {
+        for (let place = 0; place < innerWidth; place += 1) clean.set(place, shadeAt(place, y));
+      }
+      if (window.trailHeads.at(-1)?.x === x) return;
+      const changeAt = (place: number) =>
+        Math.abs(shadeAt(place, y) - (clean.get(Math.round(place)) ?? 0));
+      window.trailHeads.push({
+        x,
+        underCursor: changeAt(x),
+        aheadOfCursor: changeAt(x + ahead),
+      });
+    };
+    requestAnimationFrame(look);
+  }, ahead);
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.trailDraws = 0;
@@ -128,6 +182,28 @@ for (const path of paths) {
     expect(await drawsDuring(page, 500)).toBe(0);
 
     expect((await trailDuring(page, () => sweep(page))).draws).toBeGreaterThan(0);
+  });
+}
+
+for (const path of paths) {
+  test(`${path}: the trail begins under the cursor while it moves fast`, async ({ page }) => {
+    await openPage(page, path);
+    // The live background has come in.
+    await page.waitForTimeout(1500);
+    await watchHeads(page, 3 * trail.radius);
+    await page.mouse.move(100, 500);
+    await expect.poll(() => page.evaluate(() => window.trailHeads.length)).toBe(1);
+    // About 100 pixels in a frame: this is how fast a hand can throw the mouse across the screen.
+    await page.mouse.move(1000, 500, { steps: 9 });
+
+    await expect.poll(() => page.evaluate(() => window.trailHeads.at(-1)?.x)).toBe(1000);
+    // In the first place there is only the cursor: the ink begins when it moves.
+    const heads = (await page.evaluate(() => window.trailHeads)).slice(1);
+    expect(heads.length).toBeGreaterThan(3);
+    for (const { x, underCursor, aheadOfCursor } of heads) {
+      expect(underCursor, `ink under the cursor at ${x.toString()} px`).toBeGreaterThan(15);
+      expect(aheadOfCursor, `no ink ahead of the cursor at ${x.toString()} px`).toBeLessThan(5);
+    }
   });
 }
 
