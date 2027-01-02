@@ -132,6 +132,27 @@ test('photos are loaded, uncut and described', async ({ page }) => {
   }
 });
 
+test('the cover of Schreinerei is the whole new screenshot on both pages', async ({ page }) => {
+  for (const path of ['/', '/work/tannrieder']) {
+    await page.goto(path);
+    const cover = await page
+      .locator('img[src="/work/tannrieder/cover.webp"]')
+      .evaluate(async (image: HTMLImageElement) => {
+        await image.decode();
+        const { naturalWidth: width, naturalHeight: height } = image;
+        const context = new OffscreenCanvas(width, height).getContext('2d');
+        if (!context) throw new Error('No 2D context');
+        context.drawImage(image, 0, 0);
+        const [shade] = context.getImageData(20, height - 20, 1, 1).data;
+        return { width, height, shade };
+      });
+
+    expect(cover).toMatchObject({ width: 1902, height: 951 });
+    // The light strip with the last texts is at the bottom. The picture before this one had none.
+    expect(cover.shade).toBeGreaterThan(220);
+  }
+});
+
 test('covers have rounded corners that cut everything inside', async ({ page }) => {
   await page.goto('/');
 
