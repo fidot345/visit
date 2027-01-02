@@ -19,7 +19,6 @@ export interface Look {
   readonly corner: Color;
   readonly dot: Color;
   readonly ink: Color;
-  readonly inkRim: Color;
   /** Centre of the light in shares of the screen. */
   readonly centre: Point;
 }
@@ -37,8 +36,6 @@ export interface View extends Moment {
   readonly hasMouse: boolean;
   /** Share of the dots to draw. */
   readonly dotShare: number;
-  /** The ink behind the mouse flows like in water. */
-  readonly hasWater: boolean;
   /** Photos and texts may blur under the ink. */
   readonly hasLiquid: boolean;
   /** Motion is turned off: the picture is the same in every frame. */

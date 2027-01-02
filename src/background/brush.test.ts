@@ -27,6 +27,10 @@ const strokesOf = (steps: readonly (Step | null)[]) =>
   steps.flatMap((step) => (step?.stroke ? [step.stroke] : []));
 
 describe('the ink', () => {
+  it('is gone as soon as in the video of the customer', () => {
+    expect(trail.fade).toBeLessThanOrEqual(1.5);
+  });
+
   it.each([30, 60, 144])('is gone after the same time at %i FPS', (fps) => {
     const { keep, loss } = fadeOver(1 / fps);
     let ink = 1;
@@ -123,7 +127,7 @@ describe('the path', () => {
     if (!slow || !fast) throw new Error('No strokes');
     expect(slow.to.x).toBeCloseTo(fast.to.x, 3);
     expect(slow.to.y).toBeCloseTo(fast.to.y, 3);
-    expect(slow.travelled).toBeCloseTo(fast.travelled, 3);
+    expect(slow.strength).toBeCloseTo(fast.strength, 3);
   });
 
   it('has no line from where the mouse left the page to where it came back', () => {
@@ -137,5 +141,40 @@ describe('the path', () => {
     const brush = createBrush();
     sweep(brush, 0.5);
     expect(brush.update(start, 0)?.stroke).toBeNull();
+  });
+});
+
+describe('the strength of a stroke', () => {
+  /** Moves the mouse to the right at the same speed, in pixels per second. */
+  const moveAt = (speed: number, seconds: number, fps = 60) => {
+    const brush = createBrush();
+    brush.update(start, 1 / fps);
+    return strokesOf(
+      Array.from({ length: Math.round(seconds * fps) }, (_, index) =>
+        brush.update({ x: start.x + (speed * (index + 1)) / fps, y: start.y }, 1 / fps),
+      ),
+    ).map(({ strength }) => strength);
+  };
+
+  it('is full while the mouse moves', () => {
+    expect(Math.min(...moveAt(600, 1).slice(6))).toBe(1);
+  });
+
+  it('is full at once after a throw of the mouse', () => {
+    expect(moveAt(trail.press.distance * 60, 0.1)[0]).toBe(1);
+  });
+
+  it('is next to nothing when the mouse is only touched', () => {
+    const brush = createBrush();
+    brush.update(start, 1 / 60);
+    const nudge = brush.update({ x: start.x + 2, y: start.y }, 1 / 60);
+    expect(nudge?.stroke?.strength).toBeLessThan(0.1);
+  });
+
+  it('grows with the speed of a slow mouse and does not depend on the frame rate', () => {
+    const [slow = 0, faster = 0] = [20, 60].map((speed) => moveAt(speed, 3).at(-1));
+    expect(slow).toBeGreaterThan(0);
+    expect(faster).toBeGreaterThan(2 * slow);
+    expect(moveAt(60, 3, 30).at(-1)).toBeCloseTo(moveAt(60, 3, 120).at(-1) ?? 0, 1);
   });
 });

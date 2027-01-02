@@ -5,8 +5,8 @@ import type { Point } from './renderer.ts';
 export interface Stroke {
   readonly from: Point;
   readonly to: Point;
-  /** The way of the brush up to here since the mouse came to the page, in pixels. */
-  readonly travelled: number;
+  /** How much ink it leaves, from 0 to 1. Less only after the mouse has been still or very slow. */
+  readonly strength: number;
 }
 
 /** What the trail has to do in one frame. */
@@ -32,12 +32,13 @@ export function fadeOver(delta: number): { keep: number; loss: number } {
 
 export function createBrush(): Brush {
   let place: Point | null = null;
-  let travelled = 0;
+  let strength = 0;
   /** Seconds until the last ink is gone. */
   let inkLeft = 0;
 
   const strokeTo = (pointer: Point | null, delta: number): Stroke | null => {
     const from = place;
+    strength *= Math.exp(-delta / trail.press.release);
     if (!pointer || !from) {
       // The mouse has come from outside the page: no line from the place where it left.
       place = pointer;
@@ -48,8 +49,8 @@ export function createBrush(): Brush {
     if (length < trail.shortest) return null;
     // Right to the cursor and not softly after it: any smoothing here is seen as a lag.
     place = pointer;
-    travelled += length;
-    return { from, to: place, travelled };
+    strength = Math.min(1, strength + length / trail.press.distance);
+    return { from, to: place, strength };
   };
 
   return {
