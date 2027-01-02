@@ -25,7 +25,7 @@
   src/
     main.ts       запуск на каждой странице
     core/         loop, quality, scroll, router
-    background/   background, renderer, gradient, ink-trail, brush, water, liquid, page-copy, page-painter,
+    background/   background, renderer, gradient, ink-trail, brush, liquid, page-copy, page-painter,
                   particles, cloud, gl, shaders/
     hero/         hero, highlight, typing, glyphs, mark, timeline
     work/         cards, tilt, view-cursor
