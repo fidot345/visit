@@ -25,10 +25,11 @@
   src/
     main.ts       запуск на каждой странице
     core/         loop, quality, scroll, router
-    background/   background, renderer, gradient, ink-trail, brush, water, particles, cloud, gl, shaders/
+    background/   background, renderer, gradient, ink-trail, brush, water, liquid, page-copy, page-painter,
+                  particles, cloud, gl, shaders/
     hero/         hero, highlight, typing, glyphs, mark, timeline
     work/         cards, tilt, view-cursor
-    project/      gallery, info
+    project/      gallery, info, parts
     contact/      contact, copy-address
     ui/           header, magnetic, reveal
     config/       motion.ts, background.ts, quality.ts
