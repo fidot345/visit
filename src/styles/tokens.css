@@ -91,6 +91,20 @@
   --contact-buttons-gap: 18px;
   --contact-gap: 36px;
   --contact-gap-small: 18px;
+
+  /* Project pages. The title takes one line wherever the information stands beside the photos. */
+  --project-title: var(--text-36);
+  --project-text: var(--text-18);
+  --project-leading: 27px;
+  --project-next: var(--text-18);
+  --project-gap: 27px;
+  --project-line-gap: 9px;
+  --project-photos: 65%;
+  --project-button: 63px;
+  --project-button-text: var(--text-18);
+  --project-button-padding: 18px;
+  /* The bar at the bottom of a phone: three lines of the note and the space around them */
+  --project-bar: 99px;
 }
 
 @media (width >= 768px) {
@@ -105,6 +119,9 @@
     --contact-button-text: var(--text-36);
     --contact-buttons-gap: 36px;
     --contact-gap: 45px;
+    --project-title: var(--text-45);
+    --project-next: var(--text-36);
+    --project-button-padding: 45px;
   }
 }
 
@@ -112,5 +129,28 @@
 @media (width >= 1120px) {
   :root {
     --code-parts: 3;
+  }
+}
+
+/* On a lower screen the smaller title leaves the height to the information under it. */
+@media (width >= 1200px) and (height >= 700px) {
+  :root {
+    --project-title: var(--text-63);
+  }
+}
+
+@media (width >= 1440px) and (height >= 900px) {
+  :root {
+    --project-title: var(--text-90);
+    --project-gap: 36px;
+  }
+}
+
+@media (width >= 1800px) and (height >= 900px) {
+  :root {
+    --project-text: var(--text-27);
+    --project-leading: 36px;
+    --project-button: 90px;
+    --project-button-text: var(--text-36);
   }
 }

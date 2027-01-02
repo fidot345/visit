@@ -15,7 +15,7 @@ declare global {
 const paths = ['/', '/work/vanta-cruiser', '/work/tannrieder'];
 /** The ink itself and the new stroke. The water takes many more. */
 const simpleDraws = 2;
-/** An empty place on a project page at 1280×720. */
+/** Across the middle of the screen at 1280×720. */
 const from = { x: 500, y: 500 };
 const to = { x: 1100, y: 560 };
 
@@ -24,6 +24,11 @@ const canvasOf = (page: Page) => page.locator('canvas.background');
 async function openPage(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await expect(canvasOf(page)).toHaveAttribute('data-quality', 'high');
+}
+
+/** Leaves only the background: photos and texts would be measured together with the ink. */
+async function hideContent(page: Page): Promise<void> {
+  await page.addStyleTag({ content: 'main { visibility: hidden; }' });
 }
 
 async function sweep(page: Page): Promise<void> {
@@ -128,6 +133,7 @@ for (const path of paths) {
 
 test('the ink is black with a light edge and leaves nothing behind', async ({ page }) => {
   await openPage(page, '/work/vanta-cruiser');
+  await hideContent(page);
   // The live background has come in.
   await page.waitForTimeout(1500);
   const clean = await bandOf(page);
@@ -226,6 +232,7 @@ test('a slow device gets a simple soft trail', async ({ page }) => {
     requestAnimationFrame(work);
   });
   await page.goto('/work/vanta-cruiser');
+  await hideContent(page);
   await expect(canvasOf(page)).toHaveAttribute('data-quality', 'low', { timeout: 20_000 });
 
   const { draws, atOnce } = await trailDuring(page, () => sweep(page));

@@ -16,6 +16,15 @@ export const work = {
   label: 'Work',
 } as const;
 
+/** The page of a project. The texts about the projects themselves are in projects.ts. */
+export const projectPage = {
+  type: 'Type:',
+  role: 'Role:',
+  tech: 'Tech:',
+  languages: 'Languages:',
+  visit: 'Visit site',
+} as const;
+
 /** The last screen of the home page. The contacts themselves are in contacts.ts. */
 export const contact = {
   id: 'contact',
