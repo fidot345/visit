@@ -73,9 +73,12 @@ const unfreeze = (page: Page) =>
     requestAnimationFrame(() => undefined);
   });
 
-/** A part of the screen around the place: how much its neighbouring pixels differ, and the picture. */
+/**
+ * The end of the sweep to the place, no wider than the trail: how much its neighbouring pixels differ,
+ * and the picture.
+ */
 async function lookAt(page: Page, { x, y }: Place) {
-  const clip = { x: x - 60, y: y - 25, width: 110, height: 50 };
+  const clip = { x: x - 90, y: y - 12, width: 100, height: 30 };
   const shot = await page.screenshot({ clip });
   const sharpness = await page.evaluate(async (picture) => {
     const bytes = Uint8Array.from(atob(picture), (char) => char.charCodeAt(0));
