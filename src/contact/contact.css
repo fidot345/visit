@@ -1,0 +1,109 @@
+/* The last screen: the contacts in the centre, the copyright in the bottom right corner. */
+.contact {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 100svh;
+  padding: var(--page-gutter);
+}
+
+/* The width is even, like every width inside: what is centred starts at a whole pixel. */
+.contact__main {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: round(down, 100%, 2px);
+  text-align: center;
+  container-type: inline-size;
+}
+
+.contact__title {
+  margin: 0;
+  font-size: var(--text-36);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.contact__intro {
+  margin: var(--contact-gap-small) 0 var(--contact-gap);
+  color: var(--color-text-muted);
+  text-wrap: balance;
+}
+
+/* On a screen too narrow for the pair the buttons go one under another. */
+.contact__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--contact-buttons-gap);
+  justify-content: center;
+}
+
+.contact__button {
+  display: grid;
+  place-content: center;
+  width: var(--contact-button);
+  height: var(--contact-button);
+  font-size: var(--contact-button-text);
+  color: var(--color-button-text);
+  text-decoration: none;
+  background: var(--color-contact-button);
+  border-radius: 50%;
+}
+
+/* Half of the gap is outside, so the focus ring touches neither the round buttons nor the status. */
+.contact__address {
+  padding: calc(var(--contact-gap-small) / 2) 0;
+  margin-block: calc(var(--contact-gap-small) / 2);
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+button.contact__address {
+  cursor: pointer;
+  user-select: text;
+}
+
+/* Keeps its place while it is empty. */
+.contact__status {
+  min-height: 1lh;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.contact__copyright {
+  justify-self: end;
+  margin: 0;
+  line-height: var(--header-row);
+  color: var(--color-text-muted);
+}
+
+button.contact__address:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+/* The largest size in which the title takes one line. Narrower than 576 px it takes two. */
+@container (width >= 720px) {
+  .contact__title {
+    font-size: var(--text-45);
+  }
+}
+
+@container (width >= 1008px) {
+  .contact__title {
+    font-size: var(--text-63);
+  }
+
+  .contact__intro,
+  .contact__address {
+    font-size: var(--text-27);
+  }
+}
+
+@container (width >= 1440px) {
+  .contact__title {
+    font-size: var(--text-90);
+  }
+}

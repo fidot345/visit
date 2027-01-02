@@ -1,3 +1,5 @@
+import { renderContact } from '../contact/contact.ts';
+import { contacts } from '../data/contacts.ts';
 import { site } from '../data/copy.ts';
 import { projects } from '../data/projects.ts';
 import { renderHero } from '../hero/hero.ts';
@@ -43,7 +45,10 @@ const crispFilter =
 
 function renderMain(page: Page, heroCode: readonly string[]): string {
   if (page.kind === 'home') {
-    return `<main>${renderHero(page.heading, heroCode)}${renderWork(projects)}</main>`;
+    return (
+      `<main>${renderHero(page.heading, heroCode)}${renderWork(projects)}` +
+      `${renderContact(contacts)}</main>`
+    );
   }
   return `<main class="page"><h1 class="page__title crisp">${escapeHtml(page.heading)}</h1></main>`;
 }

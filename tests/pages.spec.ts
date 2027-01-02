@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-const homeHeadings = ['DevByMaxon — Web & 3D Developer', 'Vanta Cruiser', 'Schreinerei Tannrieder'];
+const homeHeadings = [
+  'DevByMaxon — Web & 3D Developer',
+  'Vanta Cruiser',
+  'Schreinerei Tannrieder',
+  "> let's build something_",
+];
 
 const pages = [
   { path: '/', headings: homeHeadings, links: ['Work', 'Contact'] },
@@ -83,6 +88,10 @@ for (const { width, texts } of [
       '.hero__scroll': white,
       '.card:first-child .card__name': white,
       '.card:last-child .card__name': white,
+      '.contact__title': white,
+      '.contact__intro': grey,
+      '.contact__address': white,
+      '.contact__copyright': grey,
     },
   },
   {
@@ -94,6 +103,10 @@ for (const { width, texts } of [
       '.hero__scroll': white,
       '.card:first-child .card__name': white,
       '.card:last-child .card__name': white,
+      '.contact__title': white,
+      '.contact__intro': grey,
+      '.contact__address': white,
+      '.contact__copyright': grey,
     },
   },
 ]) {

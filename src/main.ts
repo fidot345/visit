@@ -1,4 +1,7 @@
 import { startBackground } from './background/background.ts';
+import { enableAddressCopy } from './contact/copy-address.ts';
+
+enableAddressCopy();
 
 const stopBackground = startBackground();
 

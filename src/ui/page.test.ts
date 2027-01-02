@@ -29,6 +29,7 @@ describe('pages', () => {
     expect(html.includes('class="hero"')).toBe(isHome);
     expect(html.match(/<pre /g) ?? []).toHaveLength(isHome ? code.length : 0);
     expect(html.includes(`>${escapeHtml(hero.role)}</p>`)).toBe(isHome);
+    expect(html.includes('class="contact"')).toBe(isHome);
 
     const cards = [...html.matchAll(/<a class="card" href="([^"]+)"[^>]*>.*?<h2[^>]*>([^<]+)</g)];
     expect(cards.map(([, href, name]) => ({ href, name }))).toEqual(
